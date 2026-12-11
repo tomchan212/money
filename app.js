@@ -25,8 +25,10 @@ const THEME_STORAGE_KEY = 'money-theme';
 const LIST_DETAIL_STORAGE_KEY = 'money-list-detail-expanded';
 const REMAIN_DISPLAY_STORAGE_KEY = 'money-remain-display';
 const EXCHANGE_RATE_STORAGE_KEY = 'money-exchange-rate-jpy-hkd';
+const EXCHANGE_RATE_KRW_STORAGE_KEY = 'money-exchange-rate-krw-hkd';
+const CURRENCY_VIEW_STORAGE_KEY = 'money-currency-view';
 const ASSETS_PRELOADED_STORAGE_KEY = 'money-assets-preloaded';
-const ASSETS_PRELOAD_VERSION = '20260802fullfont';
+const ASSETS_PRELOAD_VERSION = '20261211krw';
 const APP_FONT_FAMILY = 'Canva Handwriting Style TC';
 const APP_FONT_URL = 'fonts/CanvaHandwritingStyleTC.woff2';
 const APP_FONT_FALLBACK_URL = 'fonts/CanvaHandwritingStyleTC.ttf';
@@ -55,12 +57,28 @@ const SUICA_CATEGORY = '🐧Suica';
 const SUICA_PAY_PREFIX = '「Suica」';
 const SUICA_CREDIT_PREFIX = '「Suica+」';
 const SUICA_ADJUST_NOTE = 'Suica 餘額調整';
+const WOWPASS_CATEGORY = '💳WOWPASS';
+const WOWPASS_PAY_PREFIX = '「WOWPASS」';
+const WOWPASS_CREDIT_PREFIX = '「WOWPASS+」';
+const WOWPASS_ADJUST_NOTE = 'WOWPASS 餘額調整';
 const PAYMENT_CASH = '';
 const PAYMENT_SUICA = 'SUICA';
+const PAYMENT_WOWPASS = 'WOWPASS';
+/** 錢包設定：Suica（JPY）同 WOWPASS（KRW，消費餘額）共用同一套邏輯。 */
+const WALLETS = {
+  Suica: { key: 'Suica', label: 'Suica', emoji: '🐧', category: SUICA_CATEGORY, payPrefix: SUICA_PAY_PREFIX, creditPrefix: SUICA_CREDIT_PREFIX, adjustNote: SUICA_ADJUST_NOTE, currency: 'JPY', payment: PAYMENT_SUICA, view: 'suica', chartColor: '#1f7a54' },
+  WOWPASS: { key: 'WOWPASS', label: 'WOWPASS', emoji: '💳', category: WOWPASS_CATEGORY, payPrefix: WOWPASS_PAY_PREFIX, creditPrefix: WOWPASS_CREDIT_PREFIX, adjustNote: WOWPASS_ADJUST_NOTE, currency: 'KRW', payment: PAYMENT_WOWPASS, view: 'wowpass', chartColor: '#d97706' },
+};
+const WALLET_LIST = [WALLETS.Suica, WALLETS.WOWPASS];
+function walletByCategory(category) { return WALLET_LIST.find((w) => w.category === category) || null; }
+function walletByPayment(payment) { return WALLET_LIST.find((w) => w.payment === payment) || null; }
+function walletByCurrency(currency) { return WALLET_LIST.find((w) => w.currency === currency) || null; }
+function walletLabelForCurrency(currency) { return walletByCurrency(currency)?.label || '錢包'; }
 const REPAY_NOTE_CUSTOM = '__custom__';
 const REPAY_NOTE_OPTIONS = ['PayMe', 'Alipay', 'ZA Bank', '現金'];
 const SUICA_ADJUST_CATEGORY = '交通/雜項';
 const SUICA_SPLIT_CYCLE = ['FOR_A', 'FOR_B'];
+const WALLET_SPLIT_CYCLE = SUICA_SPLIT_CYCLE;
 
 const CATEGORY_EMOJI = {
   餐飲: '🍱',
@@ -75,6 +93,7 @@ const CATEGORY_EMOJI = {
   雜項: '📦',
   [SUICA_ADJUST_CATEGORY]: '🚗',
   [SUICA_CATEGORY]: '🐧',
+  [WOWPASS_CATEGORY]: '💳',
   還錢: '🤝🏻',
   借錢: '💸',
 };
@@ -91,6 +110,7 @@ const CATEGORY_ICONS = {
   便利店: 'icons/convenience.png',
   雜項: 'icons/misc.png',
   [SUICA_ADJUST_CATEGORY]: 'icons/transport.png',
+  [WOWPASS_CATEGORY]: 'icons/wowpass.png',
   還錢: 'icons/repayment.png',
   借錢: 'icons/expense.png',
 };
@@ -105,6 +125,7 @@ const CATEGORY_CHART_COLORS = {
   雜項: '#b8b8b8',
   [SUICA_ADJUST_CATEGORY]: '#8aa9c4',
   [SUICA_CATEGORY]: '#1f7a54',
+  [WOWPASS_CATEGORY]: '#d97706',
 };
 
 const CHART_FALLBACK_COLORS = ['#e8a0bf', '#a0c4e8', '#c4e8a0', '#e8c4a0', '#a0e8d8', '#d8a0e8'];
@@ -131,6 +152,7 @@ const CATEGORY_PICKER_GROUPS = [
       { value: '便利店', label: '便利店' },
       { value: '雜項', label: '雜項' },
       { value: SUICA_CATEGORY, label: 'Suica', emoji: '🐧' },
+      { value: WOWPASS_CATEGORY, label: 'WOWPASS' },
       { value: CUSTOM_CATEGORY, label: '自定', custom: true },
     ],
   },
@@ -155,6 +177,7 @@ const FILTER_CATEGORY_GROUPS = [
       { value: '便利店', label: '便利店' },
       { value: '雜項', label: '雜項' },
       { value: SUICA_CATEGORY, label: 'Suica', emoji: '🐧' },
+      { value: WOWPASS_CATEGORY, label: 'WOWPASS' },
       { value: '還錢', label: '還錢' },
       { value: '借錢', label: '借錢' },
       { value: CUSTOM_CATEGORY, label: '自定', custom: true },
@@ -175,7 +198,7 @@ const SPLIT_ICONS = {
   SPLIT_5050: 'icons/split-half.png?v=20260729cx',
 };
 
-const UI_ICON_CACHE = '20260730ds';
+const UI_ICON_CACHE = '20261211krw';
 
 const UI_ICONS = {
   creditCard: 'icons/credit-card.png',
@@ -188,6 +211,9 @@ const UI_ICONS = {
   exchange: 'icons/exchange.png',
   jpy: 'icons/jpy.png',
   hkd: 'icons/hkd.png',
+  krw: 'icons/krw.png',
+  wowpass: 'icons/wowpass.png',
+  tmoney: 'icons/tmoney.png',
   edit: 'icons/edit.png',
   detail: 'icons/detail.png',
   delete: 'icons/delete.png',
@@ -244,8 +270,8 @@ const REPAY_CATEGORY = '還錢';
 const LOAN_CATEGORY = '借錢';
 
 const DEFAULT_BUDGETS = {
-  A: { JPY: 150000, HKD: 5000, Suica: 0 },
-  B: { JPY: 150000, HKD: 5000, Suica: 0 },
+  A: { JPY: 150000, HKD: 5000, KRW: 1000000, Suica: 0, WOWPASS: 0 },
+  B: { JPY: 150000, HKD: 5000, KRW: 1000000, Suica: 0, WOWPASS: 0 },
 };
 
 const API_TIMEOUT_MS = 55000;
@@ -254,14 +280,17 @@ const API_MAX_RETRIES = 1;
 const CURRENCY_SYMBOL = {
   JPY: '¥',
   HKD: '$',
+  KRW: '₩',
   Suica: '¥',
+  WOWPASS: '₩',
 };
 
 function normalizeBudgetCurrency(currency) {
   const value = String(currency || '').trim();
   if (!value) return '';
   if (/^suica$/i.test(value) || value === SUICA_CATEGORY || value === '🐧') return 'Suica';
-  if (value === 'JPY' || value === 'HKD') return value;
+  if (/^wowpass$/i.test(value) || value === WOWPASS_CATEGORY || value === '💳') return 'WOWPASS';
+  if (value === 'JPY' || value === 'HKD' || value === 'KRW') return value;
   return value;
 }
 
@@ -281,7 +310,13 @@ let serverApplySeq = 0;
 let lastAppliedServerSeq = 0;
 let openModalCount = 0;
 let lastSyncedAt = null;
-let currencyView = 'jpy';
+let currencyView = (() => {
+  try {
+    const saved = localStorage.getItem(CURRENCY_VIEW_STORAGE_KEY);
+    if (['jpy', 'hkd', 'krw', 'all', 'suica', 'wowpass'].includes(saved)) return saved;
+  } catch (_) {}
+  return 'jpy';
+})();
 let calculatorExpression = '';
 let loadingProgressTimer = null;
 let loadingProgressValue = 0;
@@ -291,10 +326,13 @@ let listViewExpanded = false;
 let remainDisplayPrefs = {
   JPY: false,
   HKD: false,
+  KRW: false,
 };
 
 /** JPY→HKD 匯率：輸入 0.4795 即 1000 日圓 = 47.95 港幣（同步至 Budgets!C2） */
 let exchangeRateJpyHkd = '';
+/** KRW→HKD 匯率：直接報價，輸入 0.0059 即 1 韓圜 = 0.0059 港幣 */
+let exchangeRateKrwHkd = '';
 
 const listFilters = {
   dayFrom: '',
@@ -364,6 +402,7 @@ const els = {
   repayModal: $('#repay-modal'),
   loanModal: $('#loan-modal'),
   suicaAdjustModal: $('#suica-adjust-modal'),
+  wowpassAdjustModal: $('#wowpass-adjust-modal'),
   partialSplitModal: $('#partial-split-modal'),
   calculatorModal: $('#calculator-modal'),
   deleteConfirmModal: $('#delete-confirm-modal'),
@@ -774,7 +813,7 @@ function isNegligibleMoney(amount, currency) {
 }
 
 function moneyFigHtml(amount, currency, extraClass = '') {
-  const curClass = currency === 'JPY' ? 'money-jpy' : currency === 'HKD' ? 'money-hkd' : '';
+  const curClass = currency === 'JPY' ? 'money-jpy' : currency === 'HKD' ? 'money-hkd' : currency === 'KRW' ? 'money-krw' : '';
   const cls = ['money-fig', curClass, extraClass].filter(Boolean).join(' ');
   return `<span class="${cls}">${escapeHtml(formatMoney(amount, currency))}</span>`;
 }
@@ -1050,6 +1089,8 @@ function uiIconHtml(key, size = 'label', alt = '') {
 function currencyUiIconHtml(currency, size = 'sm') {
   if (currency === 'JPY') return uiIconHtml('jpy', size);
   if (currency === 'HKD') return uiIconHtml('hkd', size);
+  if (currency === 'KRW') return uiIconHtml('krw', size);
+  if (currency === 'WOWPASS') return uiIconHtml('wowpass', size);
   return uiIconHtml('exchange', size);
 }
 
@@ -1238,7 +1279,7 @@ function buildTransactionLocationInlineHtml(tx) {
 }
 
 function buildTransactionItemHtml(tx) {
-  const curClass = tx.currency === 'JPY' ? 'jpy' : 'hkd';
+  const curClass = tx.currency === 'JPY' ? 'jpy' : tx.currency === 'KRW' ? 'krw' : 'hkd';
   const txKey = getTxKey(tx);
   const isRepay = isRepayTransaction(tx);
   const isLoan = isLoanTransaction(tx);
@@ -1246,13 +1287,7 @@ function buildTransactionItemHtml(tx) {
   const title = getTransactionTitle(tx);
   const iconHtml = transactionIconHtml(tx, 'list');
   const splitBadgeHtml = listRecordSplitIconHtml(tx);
-  const suicaBadge = isSuicaPayment(tx)
-    ? '<span class="tx-suica-badge" title="Suica 俾錢">🐧</span>'
-    : isSuicaCredit(tx)
-      ? '<span class="tx-suica-badge" title="Suica 餘額調整">🐧±</span>'
-      : isSuicaTopUp(tx)
-        ? '<span class="tx-suica-badge" title="Suica 增值">🐧+</span>'
-        : '';
+  const suicaBadge = walletBadgeHtml(tx);
 
   return `
     <li class="transaction-item${specialClass}" data-key="${escapeHtml(txKey)}" data-detail-key="${escapeHtml(txKey)}" tabindex="0" role="button" aria-label="查看 ${escapeHtml(title)} 詳情">
@@ -1317,6 +1352,7 @@ function splitTagHtml(tx) {
 
 function getCategoryLabel(category) {
   if (category === SUICA_CATEGORY) return '🐧Suica';
+  if (category === WOWPASS_CATEGORY) return '💳WOWPASS';
   if (String(category).startsWith('餐飲-')) return category.slice(3);
   return category;
 }
@@ -1348,9 +1384,9 @@ function encodeSuicaCreditDescription(description) {
 
 function getDisplayDescription(txOrDescription) {
   if (txOrDescription && typeof txOrDescription === 'object') {
-    return stripSuicaMarkers(txOrDescription.description);
+    return stripWalletMarkers(txOrDescription.description);
   }
-  return stripSuicaMarkers(txOrDescription);
+  return stripWalletMarkers(txOrDescription);
 }
 
 function isSuicaTopUp(tx) {
@@ -1379,8 +1415,71 @@ function isSuicaWalletTx(tx) {
   return isSuicaTopUp(tx) || isSuicaPayment(tx) || isSuicaCredit(tx);
 }
 
+/* ===== WOWPASS + 通用錢包（鏡像 Suica） ===== */
+function stripWalletMarkers(description) {
+  let text = String(description || '').trim();
+  for (const w of WALLET_LIST) {
+    if (text.startsWith(w.payPrefix)) text = text.slice(w.payPrefix.length).trim();
+    if (text.startsWith(w.creditPrefix)) text = text.slice(w.creditPrefix.length).trim();
+  }
+  return text;
+}
+function encodeWalletPayDescription(wallet, description) {
+  const clean = stripWalletMarkers(description);
+  return clean ? `${wallet.payPrefix}${clean}` : wallet.payPrefix;
+}
+function encodeWalletCreditDescription(wallet, description) {
+  const clean = stripWalletMarkers(description);
+  return clean ? `${wallet.creditPrefix}${clean}` : wallet.creditPrefix;
+}
+function isWalletTopUp(tx, wallet) {
+  if (!tx) return false;
+  return wallet ? tx.category === wallet.category : Boolean(walletByCategory(tx.category));
+}
+function isWalletPayment(tx, wallet) {
+  if (!tx) return false;
+  const list = wallet ? [wallet] : WALLET_LIST;
+  return list.some((w) => tx.payment_method === w.payment || String(tx.description || '').startsWith(w.payPrefix));
+}
+function isWalletCredit(tx, wallet) {
+  if (!tx) return false;
+  const list = wallet ? [wallet] : WALLET_LIST;
+  return list.some((w) => String(tx.description || '').startsWith(w.creditPrefix));
+}
+function walletForTx(tx) {
+  if (!tx) return null;
+  return walletByCategory(tx.category)
+    || WALLET_LIST.find((w) => tx.payment_method === w.payment
+      || String(tx.description || '').startsWith(w.payPrefix)
+      || String(tx.description || '').startsWith(w.creditPrefix))
+    || null;
+}
+function isWalletBalanceAdjust(tx, wallet) {
+  if (!tx) return false;
+  const w = wallet || walletForTx(tx);
+  if (!w) return false;
+  if (isWalletCredit(tx, w)) return true;
+  if (!isWalletPayment(tx, w)) return false;
+  return stripWalletMarkers(tx.description) === w.adjustNote;
+}
+function isWowpassTopUp(tx) { return isWalletTopUp(tx, WALLETS.WOWPASS); }
+function isWowpassPayment(tx) { return isWalletPayment(tx, WALLETS.WOWPASS); }
+function isWowpassCredit(tx) { return isWalletCredit(tx, WALLETS.WOWPASS); }
+function isWowpassBalanceAdjust(tx) { return isWalletBalanceAdjust(tx, WALLETS.WOWPASS); }
+function walletBadgeHtml(tx) {
+  const w = walletForTx(tx);
+  if (!w) return '';
+  const cls = w.key === 'WOWPASS' ? 'tx-wowpass-badge' : 'tx-suica-badge';
+  if (isWalletPayment(tx, w) && !isWalletBalanceAdjust(tx, w)) return `<span class="${cls}" title="${w.label} 俾錢">${w.emoji}</span>`;
+  if (isWalletCredit(tx, w)) return `<span class="${cls}" title="${w.label} 餘額調整">${w.emoji}±</span>`;
+  if (isWalletTopUp(tx, w)) return `<span class="${cls}" title="${w.label} 增值">${w.emoji}+</span>`;
+  if (isWalletBalanceAdjust(tx, w)) return `<span class="${cls}" title="${w.label} 餘額調整">${w.emoji}±</span>`;
+  return '';
+}
+
 function getPaymentMethod(tx) {
-  return isSuicaPayment(tx) ? PAYMENT_SUICA : PAYMENT_CASH;
+  const w = walletForTx(tx);
+  return w && isWalletPayment(tx, w) ? w.payment : PAYMENT_CASH;
 }
 
 function selfSplitForPayer(payer) {
@@ -1416,11 +1515,12 @@ function matchesCategoryFilter(txOrCategory, filterValue) {
   const tx = txOrCategory && typeof txOrCategory === 'object' ? txOrCategory : null;
   const txCategory = tx ? tx.category : txOrCategory;
 
-  if (filterValue === SUICA_CATEGORY) {
+  const filterWallet = walletByCategory(filterValue);
+  if (filterWallet) {
     if (tx) {
-      return isSuicaTopUp(tx) || isSuicaPayment(tx) || isSuicaCredit(tx);
+      return isWalletTopUp(tx, filterWallet) || isWalletPayment(tx, filterWallet) || isWalletCredit(tx, filterWallet);
     }
-    return txCategory === SUICA_CATEGORY;
+    return txCategory === filterWallet.category;
   }
   if (filterValue === '餐飲') {
     return txCategory === '餐飲' || String(txCategory).startsWith('餐飲-');
@@ -1732,10 +1832,10 @@ function nowLocalTimeHM() {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
-const EXPENSE_CURRENCY_CYCLE = ['JPY', 'HKD'];
+const EXPENSE_CURRENCY_CYCLE = ['JPY', 'HKD', 'KRW'];
 const EXPENSE_PAYER_CYCLE = ['A', 'B'];
 const EXPENSE_SPLIT_CYCLE = ['SPLIT_5050', 'FOR_A', 'FOR_B'];
-const EXPENSE_PAYMENT_CYCLE = [PAYMENT_CASH, PAYMENT_SUICA];
+const EXPENSE_PAYMENT_CYCLE = [PAYMENT_CASH, PAYMENT_SUICA, PAYMENT_WOWPASS];
 
 const partialExtrasByPrefix = {
   expense: { half: 0, forOther: 0 },
@@ -1768,7 +1868,7 @@ function isExpenseSelfSplitMode(prefix = 'expense') {
 
 function canUseExpensePartialExtras(prefix = 'expense') {
   if (prefix !== 'expense' && prefix !== 'edit') return false;
-  if (getExpenseCategoryValue(prefix) === SUICA_CATEGORY) return false;
+  if (walletByCategory(getExpenseCategoryValue(prefix))) return false;
   if (prefix === 'edit') {
     const key = $('#edit-transaction-key')?.value;
     const tx = key ? findTransactionByKey(key) : null;
@@ -1972,17 +2072,19 @@ function applyExpenseCategoryConstraints(prefix = 'expense', { onCurrencyChange 
   const splitInput = $(`#${prefix}-split-mode`);
   if (!currencyInput) return;
 
-  if (category === SUICA_CATEGORY) {
+  const topUpWallet = walletByCategory(category);
+  const payWallet = walletByPayment(getExpensePaymentMethodValue(prefix));
+  if (topUpWallet) {
     if (paymentInput) paymentInput.value = PAYMENT_CASH;
-    if (currencyInput.value !== 'JPY') {
-      currencyInput.value = 'JPY';
-      if (onCurrencyChange) onCurrencyChange('JPY');
+    if (currencyInput.value !== topUpWallet.currency) {
+      currencyInput.value = topUpWallet.currency;
+      if (onCurrencyChange) onCurrencyChange(topUpWallet.currency);
     }
     const payer = payerInput?.value === 'B' ? 'B' : 'A';
     if (splitInput) splitInput.value = selfSplitForPayer(payer);
-  } else if (getExpensePaymentMethodValue(prefix) === PAYMENT_SUICA && currencyInput.value !== 'JPY') {
-    currencyInput.value = 'JPY';
-    if (onCurrencyChange) onCurrencyChange('JPY');
+  } else if (payWallet && currencyInput.value !== payWallet.currency) {
+    currencyInput.value = payWallet.currency;
+    if (onCurrencyChange) onCurrencyChange(payWallet.currency);
   }
 
   syncExpenseEssentialsUi(prefix);
@@ -1995,15 +2097,17 @@ function syncExpenseEssentialsUi(prefix = 'expense') {
   const payment = getExpensePaymentMethodValue(prefix);
   const category = getExpenseCategoryValue(prefix);
   const payerName = payer === 'A' ? '男孩' : '女生';
-  const isTopUp = category === SUICA_CATEGORY;
+  const isTopUp = Boolean(walletByCategory(category));
   const isSuicaPay = payment === PAYMENT_SUICA;
+  const isWowpassPay = payment === PAYMENT_WOWPASS;
+  const isWalletPay = isSuicaPay || isWowpassPay;
 
   const currencyIconEl = $(`#${prefix}-currency-chip-icon`);
   const currencyChip = $(`#${prefix}-currency-chip`);
   if (currencyIconEl) currencyIconEl.innerHTML = currencyUiIconHtml(currency, 'currency');
   currencyChip?.setAttribute('aria-label', `幣別：${currency}`);
-  currencyChip?.classList.toggle('is-locked', isTopUp || isSuicaPay);
-  currencyChip?.toggleAttribute('disabled', isTopUp || isSuicaPay);
+  currencyChip?.classList.toggle('is-locked', isTopUp || isWalletPay);
+  currencyChip?.toggleAttribute('disabled', isTopUp || isWalletPay);
 
   const payerIconEl = $(`#${prefix}-payer-chip-icon`);
   const payerChip = $(`#${prefix}-payer-chip`);
@@ -2030,11 +2134,14 @@ function syncExpenseEssentialsUi(prefix = 'expense') {
   if (paymentIconEl) {
     paymentIconEl.innerHTML = isSuicaPay
       ? '<span class="payment-method-emoji" aria-hidden="true">🐧</span>'
-      : '<span class="payment-method-emoji" aria-hidden="true">💴</span>';
+      : isWowpassPay
+        ? uiIconHtml('wowpass', 'currency')
+        : '<span class="payment-method-emoji" aria-hidden="true">💴</span>';
   }
-  paymentChip?.setAttribute('aria-label', isSuicaPay ? '點樣俾：Suica' : '點樣俾：現金');
+  paymentChip?.setAttribute('aria-label', isSuicaPay ? '點樣俾：Suica' : isWowpassPay ? '點樣俾：WOWPASS' : '點樣俾：現金');
   paymentChip?.setAttribute('data-payment-value', payment || 'CASH');
   paymentChip?.classList.toggle('is-suica-pay', isSuicaPay);
+  paymentChip?.classList.toggle('is-wowpass-pay', isWowpassPay);
   paymentChip?.classList.toggle('is-locked', isTopUp);
   paymentChip?.toggleAttribute('disabled', isTopUp);
 
@@ -2061,7 +2168,7 @@ function setupExpenseEssentials(prefix, { onCurrencyChange } = {}) {
     const input = $(`#${prefix}-currency`);
     if (!input || chip?.disabled || chip?.classList.contains('is-locked')) return;
     const paymentInput = $(`#${prefix}-payment-method`);
-    if (paymentInput?.value === PAYMENT_SUICA) paymentInput.value = PAYMENT_CASH;
+    if (walletByPayment(paymentInput?.value)) paymentInput.value = PAYMENT_CASH;
     input.value = cycleExpenseValue(EXPENSE_CURRENCY_CYCLE, input.value);
     if (onCurrencyChange) onCurrencyChange(input.value);
     syncExpenseEssentialsUi(prefix);
@@ -2071,7 +2178,7 @@ function setupExpenseEssentials(prefix, { onCurrencyChange } = {}) {
     const input = $(`#${prefix}-payer`);
     if (!input) return;
     input.value = cycleExpenseValue(EXPENSE_PAYER_CYCLE, input.value);
-    if (getExpenseCategoryValue(prefix) === SUICA_CATEGORY) {
+    if (walletByCategory(getExpenseCategoryValue(prefix))) {
       const splitInput = $(`#${prefix}-split-mode`);
       if (splitInput) splitInput.value = selfSplitForPayer(input.value);
     }
@@ -2082,7 +2189,7 @@ function setupExpenseEssentials(prefix, { onCurrencyChange } = {}) {
     const input = $(`#${prefix}-split-mode`);
     if (!input) return;
     const cycle =
-      getExpenseCategoryValue(prefix) === SUICA_CATEGORY ? SUICA_SPLIT_CYCLE : EXPENSE_SPLIT_CYCLE;
+      walletByCategory(getExpenseCategoryValue(prefix)) ? WALLET_SPLIT_CYCLE : EXPENSE_SPLIT_CYCLE;
     input.value = cycleExpenseValue(cycle, input.value);
     syncExpenseEssentialsUi(prefix);
   });
@@ -2091,13 +2198,14 @@ function setupExpenseEssentials(prefix, { onCurrencyChange } = {}) {
     const chip = $(`#${prefix}-payment-chip`);
     const input = $(`#${prefix}-payment-method`);
     if (!input || chip?.disabled || chip?.classList.contains('is-locked')) return;
-    if (getExpenseCategoryValue(prefix) === SUICA_CATEGORY) return;
+    if (walletByCategory(getExpenseCategoryValue(prefix))) return;
     input.value = cycleExpenseValue(EXPENSE_PAYMENT_CYCLE, input.value || PAYMENT_CASH);
-    if (input.value === PAYMENT_SUICA) {
+    const payWallet = walletByPayment(input.value);
+    if (payWallet) {
       const currencyInput = $(`#${prefix}-currency`);
-      if (currencyInput && currencyInput.value !== 'JPY') {
-        currencyInput.value = 'JPY';
-        if (onCurrencyChange) onCurrencyChange('JPY');
+      if (currencyInput && currencyInput.value !== payWallet.currency) {
+        currencyInput.value = payWallet.currency;
+        if (onCurrencyChange) onCurrencyChange(payWallet.currency);
       }
     }
     syncExpenseEssentialsUi(prefix);
@@ -2411,7 +2519,7 @@ function setupDayRangePicker(onChange) {
 }
 
 function cycleQuickCurrencyFilter(onChange) {
-  const order = ['', 'JPY', 'HKD'];
+  const order = ['', 'JPY', 'HKD', 'KRW'];
   const cur = listFilters.currency || '';
   const next = order[(order.indexOf(cur) + 1) % order.length];
   listFilters.currency = next;
@@ -2479,6 +2587,7 @@ function syncQuickFilterChips() {
   if (currencyIconEl) {
     if (currency === 'JPY') currencyIconEl.innerHTML = currencyUiIconHtml('JPY', 'md');
     else if (currency === 'HKD') currencyIconEl.innerHTML = currencyUiIconHtml('HKD', 'md');
+    else if (currency === 'KRW') currencyIconEl.innerHTML = currencyUiIconHtml('KRW', 'md');
     else currencyIconEl.innerHTML = uiIconHtml('exchange', 'md');
   }
   currencyChip?.classList.toggle('is-active', Boolean(currency));
@@ -2648,10 +2757,11 @@ function enrichTransaction(tx) {
       }
     : computeShares(tx.amount, tx.payer, splitMode);
 
-  const payment_method = String(tx.description || '').startsWith(SUICA_PAY_PREFIX)
-    ? PAYMENT_SUICA
-    : tx.payment_method === PAYMENT_SUICA
-      ? PAYMENT_SUICA
+  const descWallet = WALLET_LIST.find((w) => String(tx.description || '').startsWith(w.payPrefix));
+  const payment_method = descWallet
+    ? descWallet.payment
+    : walletByPayment(tx.payment_method)
+      ? tx.payment_method
       : PAYMENT_CASH;
 
   return {
@@ -2736,8 +2846,12 @@ function budgetsToApi(b) {
     { person: 'B', currency: 'JPY', initial_budget: b.B.JPY },
     { person: 'A', currency: 'HKD', initial_budget: b.A.HKD },
     { person: 'B', currency: 'HKD', initial_budget: b.B.HKD },
+    { person: 'A', currency: 'KRW', initial_budget: b.A.KRW },
+    { person: 'B', currency: 'KRW', initial_budget: b.B.KRW },
     { person: 'A', currency: 'Suica', initial_budget: b.A.Suica || 0 },
     { person: 'B', currency: 'Suica', initial_budget: b.B.Suica || 0 },
+    { person: 'A', currency: 'WOWPASS', initial_budget: b.A.WOWPASS || 0 },
+    { person: 'B', currency: 'WOWPASS', initial_budget: b.B.WOWPASS || 0 },
   ];
 }
 
@@ -2766,10 +2880,11 @@ function getSummaryRow(person, currency) {
 function buildLocalSummary() {
   const { spent, net } = calcSummary();
   const wallets = calcSuicaWallet();
+  const wowpassWallets = calcWowpassWallet();
   const result = { A: {}, B: {} };
 
   ['A', 'B'].forEach((person) => {
-    ['JPY', 'HKD'].forEach((currency) => {
+    ['JPY', 'HKD', 'KRW'].forEach((currency) => {
       const initial = budgets[person][currency];
       const totalSpent = spent[person][currency];
       result[person][currency] = {
@@ -2786,6 +2901,15 @@ function buildLocalSummary() {
       initial_budget: initialSuica,
       total_spent: wallet.spent,
       remaining_budget: wallet.balance,
+      net_balance: 0,
+    };
+
+    const initialWowpass = Number(budgets[person].WOWPASS) || 0;
+    const wowpassWallet = wowpassWallets[person];
+    result[person].WOWPASS = {
+      initial_budget: initialWowpass,
+      total_spent: wowpassWallet.spent,
+      remaining_budget: wowpassWallet.balance,
       net_balance: 0,
     };
   });
@@ -3080,6 +3204,7 @@ function isModalOpen() {
     !els.repayModal.classList.contains('hidden') ||
     (els.loanModal && !els.loanModal.classList.contains('hidden')) ||
     (els.suicaAdjustModal && !els.suicaAdjustModal.classList.contains('hidden')) ||
+    (els.wowpassAdjustModal && !els.wowpassAdjustModal.classList.contains('hidden')) ||
     (els.partialSplitModal && !els.partialSplitModal.classList.contains('hidden')) ||
     !els.deleteConfirmModal.classList.contains('hidden') ||
     (els.dayRangeModal && !els.dayRangeModal.classList.contains('hidden')) ||
@@ -3221,7 +3346,7 @@ function applyServerData(data, applySeq) {
   const apiSummary = summaryFromApi(data.summary);
   if (apiSummary) {
     ['A', 'B'].forEach((person) => {
-      ['JPY', 'HKD', 'Suica'].forEach((currency) => {
+      ['JPY', 'HKD', 'KRW', 'Suica', 'WOWPASS'].forEach((currency) => {
         const row = apiSummary[person]?.[currency];
         if (row && row.initial_budget >= 0) {
           budgets[person][currency] = row.initial_budget;
@@ -3233,6 +3358,10 @@ function applyServerData(data, applySeq) {
   if (data.exchange_rate_jpy_hkd != null && data.exchange_rate_jpy_hkd !== '') {
     const rate = sanitizeRateInputValue(String(data.exchange_rate_jpy_hkd));
     if (rate !== '') saveExchangeRatePref(rate);
+  }
+  if (data.exchange_rate_krw_hkd != null && data.exchange_rate_krw_hkd !== '') {
+    const rate = sanitizeRateInputValue(String(data.exchange_rate_krw_hkd));
+    if (rate !== '') saveExchangeRateKrwPref(rate);
   }
 
   summary = buildLocalSummary();
@@ -3314,6 +3443,9 @@ function reapplyPendingFromQueue() {
         if (op.payload.exchange_rate_jpy_hkd != null) {
           saveExchangeRatePref(op.payload.exchange_rate_jpy_hkd);
         }
+        if (op.payload.exchange_rate_krw_hkd != null) {
+          saveExchangeRateKrwPref(op.payload.exchange_rate_krw_hkd);
+        }
         break;
       case 'clearTransactions':
         applyLocalClearTransactions();
@@ -3385,18 +3517,21 @@ function enqueueDelete(existing) {
   applyLocalDelete(getTxKey(existing));
 }
 
-function enqueueBudgetUpdate(newBudgets, exchangeRateValue) {
+function enqueueBudgetUpdate(newBudgets, exchangeRateValue, exchangeRateKrwValue) {
   const rate = sanitizeRateInputValue(exchangeRateValue ?? exchangeRateJpyHkd);
+  const krwRate = sanitizeRateInputValue(exchangeRateKrwValue ?? exchangeRateKrwHkd);
   OfflineQueue.enqueue({
     type: 'updateBudget',
     clientId: OfflineQueue.generateId(),
     payload: {
       budgets: structuredClone(newBudgets),
       exchange_rate_jpy_hkd: rate,
+      exchange_rate_krw_hkd: krwRate,
     },
   });
   applyLocalBudget(newBudgets);
   saveExchangeRatePref(rate);
+  saveExchangeRateKrwPref(krwRate);
 }
 
 function enqueueClearAll() {
@@ -3485,6 +3620,7 @@ async function syncDeleteTransaction(ids) {
 async function syncBudgets(payload) {
   const b = payload.budgets || payload;
   const rate = payload.exchange_rate_jpy_hkd ?? exchangeRateJpyHkd;
+  const krwRate = payload.exchange_rate_krw_hkd ?? exchangeRateKrwHkd;
   return apiRequest({
     action: 'updateBudget',
     budgets: JSON.stringify(budgetsToApi(b)),
@@ -3492,9 +3628,14 @@ async function syncBudgets(payload) {
     B_JPY: b.B.JPY,
     A_HKD: b.A.HKD,
     B_HKD: b.B.HKD,
+    A_KRW: b.A.KRW,
+    B_KRW: b.B.KRW,
     A_Suica: b.A.Suica || 0,
     B_Suica: b.B.Suica || 0,
+    A_WOWPASS: b.A.WOWPASS || 0,
+    B_WOWPASS: b.B.WOWPASS || 0,
     exchange_rate_jpy_hkd: rate,
+    exchange_rate_krw_hkd: krwRate,
   });
 }
 
@@ -3507,18 +3648,18 @@ async function syncClearAllTransactions() {
 /* ===== Calculations ===== */
 function calcSummary() {
   const spent = {
-    A: { JPY: 0, HKD: 0 },
-    B: { JPY: 0, HKD: 0 },
+    A: { JPY: 0, HKD: 0, KRW: 0 },
+    B: { JPY: 0, HKD: 0, KRW: 0 },
   };
-  const net = { JPY: 0, HKD: 0 };
+  const net = { JPY: 0, HKD: 0, KRW: 0 };
 
   for (const tx of transactions) {
     const cur = tx.currency;
-    if (cur !== 'JPY' && cur !== 'HKD') continue;
+    if (cur !== 'JPY' && cur !== 'HKD' && cur !== 'KRW') continue;
     net[cur] += tx.net_b_owes_a;
 
-    // 剩餘＝預算−現金使用（含增值＋餘額調整）；用 Suica 俾唔重複扣現金預算
-    if (isSuicaPayment(tx) && !isSuicaBalanceAdjust(tx)) continue;
+    // 剩餘＝預算−現金使用（含增值＋餘額調整）；用錢包（Suica／WOWPASS）俾唔重複扣現金預算
+    if (isWalletPayment(tx) && !isWalletBalanceAdjust(tx)) continue;
 
     spent.A[cur] += tx.a_share;
     spent.B[cur] += tx.b_share;
@@ -3532,8 +3673,8 @@ function emptySuicaWallet() {
 }
 
 /** 增值跟「樣嘢點計」入邊個錢包；用 Suica 俾錢就扣俾錢嗰位。 */
-function getSuicaWalletOwner(tx) {
-  if (isSuicaTopUp(tx) || isSuicaCredit(tx)) {
+function getWalletOwner(tx, wallet) {
+  if (isWalletTopUp(tx, wallet) || isWalletCredit(tx, wallet)) {
     if (tx.split_mode === 'FOR_B') return 'B';
     if (tx.split_mode === 'FOR_A') return 'A';
   }
@@ -3548,34 +3689,38 @@ function compareSuicaWalletTxChronological(a, b) {
   return String(a.transaction_id || '').localeCompare(String(b.transaction_id || ''));
 }
 
-function getPersonSuicaWalletTxsChronological(person) {
+function getPersonWalletTxsChronological(person, wallet) {
   return transactions
     .filter(
       (tx) =>
-        tx.currency === 'JPY' &&
-        getSuicaWalletOwner(tx) === person &&
-        (isSuicaTopUp(tx) || isSuicaCredit(tx) || isSuicaPayment(tx))
+        tx.currency === wallet.currency &&
+        getWalletOwner(tx, wallet) === person &&
+        (isWalletTopUp(tx, wallet) || isWalletCredit(tx, wallet) || isWalletPayment(tx, wallet))
     )
     .slice()
     .sort(compareSuicaWalletTxChronological);
 }
+function getSuicaWalletOwner(tx) { return getWalletOwner(tx, WALLETS.Suica); }
+function getPersonSuicaWalletTxsChronological(person) {
+  return getPersonWalletTxsChronological(person, WALLETS.Suica);
+}
 
 /** 首次增值／調整前嘅 Suica 消費用嘅係實體卡原有餘額，唔扣 app 內餘額。 */
-function calcSuicaWallet(person) {
+function calcWallet(wallet, person) {
   const wallets = {
     A: emptySuicaWallet(),
     B: emptySuicaWallet(),
   };
 
   for (const key of ['A', 'B']) {
-    wallets[key].initial = Number(budgets?.[key]?.Suica) || 0;
-    let hasFunding = wallets[key].initial > moneyEpsilon('JPY');
-    for (const tx of getPersonSuicaWalletTxsChronological(key)) {
+    wallets[key].initial = Number(budgets?.[key]?.[wallet.key]) || 0;
+    let hasFunding = wallets[key].initial > moneyEpsilon(wallet.currency);
+    for (const tx of getPersonWalletTxsChronological(key, wallet)) {
       const amount = Number(tx.amount) || 0;
-      if (isSuicaTopUp(tx) || isSuicaCredit(tx)) {
+      if (isWalletTopUp(tx, wallet) || isWalletCredit(tx, wallet)) {
         wallets[key].toppedUp += amount;
         hasFunding = true;
-      } else if (isSuicaPayment(tx)) {
+      } else if (isWalletPayment(tx, wallet)) {
         if (!hasFunding) continue;
         wallets[key].spent += amount;
       }
@@ -3586,20 +3731,23 @@ function calcSuicaWallet(person) {
   if (person === 'A' || person === 'B') return wallets[person];
   return wallets;
 }
+function calcSuicaWallet(person) { return calcWallet(WALLETS.Suica, person); }
+function calcWowpassWallet(person) { return calcWallet(WALLETS.WOWPASS, person); }
 
-function calcPersonJpySpentBreakdown(person) {
+function calcPersonWalletSpentBreakdown(person, currency) {
+  const wallet = walletByCurrency(currency);
   let cash = 0;
   let suicaTopUp = 0;
 
   for (const tx of transactions) {
-    if (tx.currency !== 'JPY') continue;
+    if (tx.currency !== currency) continue;
     if (isRepayTransaction(tx) || isLoanTransaction(tx)) continue;
     const share = getPersonShare(tx, person);
-    if (isNegligibleMoney(share, 'JPY')) continue;
-    // 增值＝用咗：餘額調整唔計；用 Suica 俾唔重複計
-    if (isSuicaBalanceAdjust(tx)) continue;
-    if (isSuicaPayment(tx)) continue;
-    if (isSuicaTopUp(tx)) {
+    if (isNegligibleMoney(share, currency)) continue;
+    // 增值＝用咗：餘額調整唔計；用錢包俾唔重複計
+    if (wallet && isWalletBalanceAdjust(tx, wallet)) continue;
+    if (wallet && isWalletPayment(tx, wallet)) continue;
+    if (wallet && isWalletTopUp(tx, wallet)) {
       suicaTopUp += share;
       continue;
     }
@@ -3613,6 +3761,9 @@ function calcPersonJpySpentBreakdown(person) {
     totalAsSpent: cash + suicaTopUp,
   };
 }
+function calcPersonJpySpentBreakdown(person) {
+  return calcPersonWalletSpentBreakdown(person, 'JPY');
+}
 
 /**
  * 個人真正用／買嘅合計（同「啲錢用咗去邊 → 合共用咗」一致）。
@@ -3623,11 +3774,11 @@ function isPersonConsumptionTx(tx, { countTopUpAsSpent = true } = {}) {
   if (!tx) return false;
   if (isRepayTransaction(tx) || isLoanTransaction(tx)) return false;
   if (countTopUpAsSpent) {
-    if (isSuicaBalanceAdjust(tx)) return false;
-    if (isSuicaPayment(tx)) return false;
+    if (isWalletBalanceAdjust(tx)) return false;
+    if (isWalletPayment(tx)) return false;
     return true;
   }
-  if (isSuicaTopUp(tx)) return false;
+  if (isWalletTopUp(tx)) return false;
   return true;
 }
 
@@ -3645,7 +3796,7 @@ function calcPersonConsumptionTotal(person, currency, { countTopUpAsSpent = true
 
 function formatPersonSpentMainText(person, currency) {
   // 同「合共用咗」預設（JPY 增值＝用咗）對齊
-  const countTopUpAsSpent = currency === 'JPY';
+  const countTopUpAsSpent = currency === 'JPY' || currency === 'KRW';
   return formatMoney(
     calcPersonConsumptionTotal(person, currency, { countTopUpAsSpent }),
     currency
@@ -3653,10 +3804,11 @@ function formatPersonSpentMainText(person, currency) {
 }
 
 function formatPersonSuicaTopUpNote(person, currency) {
-  if (currency !== 'JPY') return '';
-  const { suicaTopUpTotal } = calcPersonJpySpentBreakdown(person);
-  if (isNegligibleMoney(suicaTopUpTotal, 'JPY')) return '';
-  return `(Suica 增值 ${formatMoney(suicaTopUpTotal, 'JPY')})`;
+  const wallet = walletByCurrency(currency);
+  if (!wallet) return '';
+  const { suicaTopUpTotal } = calcPersonWalletSpentBreakdown(person, currency);
+  if (isNegligibleMoney(suicaTopUpTotal, currency)) return '';
+  return `(${wallet.label} 增值 ${formatMoney(suicaTopUpTotal, currency)})`;
 }
 
 function getSortedCurrencyTxs(currency) {
@@ -3974,8 +4126,10 @@ function getDebtInfo(currency) {
 function pickRepayCurrency() {
   if (currencyView === 'jpy') return 'JPY';
   if (currencyView === 'hkd') return 'HKD';
+  if (currencyView === 'krw') return 'KRW';
   if (getDebtInfo('JPY')) return 'JPY';
   if (getDebtInfo('HKD')) return 'HKD';
+  if (getDebtInfo('KRW')) return 'KRW';
   return 'JPY';
 }
 
@@ -4087,7 +4241,7 @@ function buildTransactionDetailHtml(tx) {
   const desc = getTransactionTitle(tx);
   const displayDesc = getDisplayDescription(tx);
   const showDesc = !isCashTransferTransaction(tx) && displayDesc && displayDesc !== desc;
-  const curClass = tx.currency === 'JPY' ? 'jpy' : 'hkd';
+  const curClass = tx.currency === 'JPY' ? 'jpy' : tx.currency === 'KRW' ? 'krw' : 'hkd';
   const isRepay = isRepayTransaction(tx);
   const isLoan = isLoanTransaction(tx);
   const emojiHtml = transactionIconHtml(tx, 'detail');
@@ -4115,13 +4269,16 @@ function buildTransactionDetailHtml(tx) {
   }
 
   if (!isCashTransferTransaction(tx)) {
-    const payLabel = isSuicaPayment(tx)
-      ? '🐧 Suica'
-      : isSuicaCredit(tx)
-        ? '🐧 Suica 餘額調整'
-        : isSuicaTopUp(tx)
-          ? '現金增值 Suica'
-          : '現金／其他';
+    const detailWallet = walletForTx(tx);
+    const payLabel = detailWallet && isWalletPayment(tx, detailWallet) && !isWalletBalanceAdjust(tx, detailWallet)
+      ? `${detailWallet.emoji} ${detailWallet.label}`
+      : detailWallet && isWalletCredit(tx, detailWallet)
+        ? `${detailWallet.emoji} ${detailWallet.label} 餘額調整`
+        : detailWallet && isWalletTopUp(tx, detailWallet)
+          ? `現金增值 ${detailWallet.label}`
+          : detailWallet && isWalletBalanceAdjust(tx, detailWallet)
+            ? `${detailWallet.emoji} ${detailWallet.label} 餘額調整`
+            : '現金／其他';
     html += `
       <dt>💳 點樣俾</dt>
       <dd>${payLabel}</dd>`;
@@ -4392,7 +4549,7 @@ function renderSettlementExplain() {
   const detailsEl = $('#settlement-explain-details');
   let anyOpenDebt = false;
 
-  ['JPY', 'HKD'].forEach((cur) => {
+  ['JPY', 'HKD', 'KRW'].forEach((cur) => {
     const el = $(`#settlement-explain-${cur.toLowerCase()}`);
     if (!el) return;
 
@@ -4488,13 +4645,13 @@ function updateExplainPreview() {
 function renderSummary() {
   const { net } = calcSummary();
 
-  ['JPY', 'HKD'].forEach((cur) => {
+  ['JPY', 'HKD', 'KRW'].forEach((cur) => {
     const lower = cur.toLowerCase();
     ['A', 'B'].forEach((person) => {
       const p = person.toLowerCase();
-      // 用咗／剩餘同「啲錢用咗去邊 → 合共用咗」預設計法一致（JPY：增值＝用咗）
+      // 用咗／剩餘同「啲錢用咗去邊 → 合共用咗」預設計法一致（JPY／KRW：增值＝用咗）
       const used = calcPersonConsumptionTotal(person, cur, {
-        countTopUpAsSpent: cur === 'JPY',
+        countTopUpAsSpent: cur === 'JPY' || cur === 'KRW',
       });
       const remaining = budgets[person][cur] - used;
 
@@ -4516,6 +4673,13 @@ function renderSummary() {
         });
 
       document
+        .querySelectorAll(`.spent-wowpass-extra[data-person="${p}"][data-currency="${lower}"]`)
+        .forEach((el) => {
+          el.textContent = suicaNote;
+          el.hidden = !suicaNote;
+        });
+
+      document
         .querySelectorAll(`.remain-value[data-person="${p}"][data-currency="${lower}"]`)
         .forEach((el) => {
           el.textContent = remainText;
@@ -4527,6 +4691,7 @@ function renderSummary() {
     const settlement = settlementText(net[cur], cur);
 
     const el = $(`#settlement-${lower}`);
+    if (!el) return;
     el.innerHTML = summarySectionHtml('', settlementLedgerHtml(net[cur], cur));
     el.classList.remove('balanced', 'debt');
     el.classList.add(settlement.balanced ? 'balanced' : 'debt');
@@ -4545,33 +4710,37 @@ function renderSummary() {
   });
 
   renderSuicaWallet();
+  renderWowpassWallet();
   applyRemainDisplayVisibility();
   updateSettlementChromeVisibility(net);
   applyCurrencyView();
 }
 
-function renderSuicaWallet() {
-  const wallets = calcSuicaWallet();
+function renderWallet(walletDef) {
+  const wallets = calcWallet(walletDef);
+  const slug = walletDef.view;
   ['A', 'B'].forEach((person) => {
     const key = person.toLowerCase();
     const wallet = wallets[person];
-    const balanceText = formatMoney(wallet.balance, 'JPY');
+    const balanceText = formatMoney(wallet.balance, walletDef.currency);
     const remainText = `剩餘 ${balanceText}`;
 
-    const homeBalance = $(`#home-suica-balance-${key}`);
+    const homeBalance = $(`#home-${slug}-balance-${key}`);
     if (homeBalance) {
       homeBalance.textContent = balanceText;
       homeBalance.classList.toggle('over-budget', wallet.balance < 0);
     }
 
-    const summaryRemain = $(`#summary-suica-remain-${key}`);
+    const summaryRemain = $(`#summary-${slug}-remain-${key}`);
     if (summaryRemain) {
       summaryRemain.textContent = remainText;
       summaryRemain.classList.toggle('over-budget', wallet.balance < 0);
     }
   });
-  renderSuicaWalletExplain();
+  renderWalletExplain(walletDef);
 }
+function renderSuicaWallet() { renderWallet(WALLETS.Suica); }
+function renderWowpassWallet() { renderWallet(WALLETS.WOWPASS); }
 
 function sortSuicaWalletTxs(list) {
   return list.slice().sort((a, b) => {
@@ -4583,15 +4752,15 @@ function sortSuicaWalletTxs(list) {
   });
 }
 
-function getSuicaWalletTxsForPerson(person) {
+function getWalletTxsForPerson(person, walletDef) {
   const toppedUp = [];
   const spent = [];
-  let hasFunding = false;
-  for (const tx of getPersonSuicaWalletTxsChronological(person)) {
-    if (isSuicaTopUp(tx) || isSuicaCredit(tx)) {
+  let hasFunding = (Number(budgets?.[person]?.[walletDef.key]) || 0) > moneyEpsilon(walletDef.currency);
+  for (const tx of getPersonWalletTxsChronological(person, walletDef)) {
+    if (isWalletTopUp(tx, walletDef) || isWalletCredit(tx, walletDef)) {
       toppedUp.push(tx);
       hasFunding = true;
-    } else if (isSuicaPayment(tx)) {
+    } else if (isWalletPayment(tx, walletDef)) {
       if (!hasFunding) continue;
       spent.push(tx);
     }
@@ -4602,74 +4771,77 @@ function getSuicaWalletTxsForPerson(person) {
   };
 }
 
-function renderSuicaWalletStepDesc(tx) {
-  if (isSuicaTopUp(tx)) {
-    const owner = getSuicaWalletOwner(tx);
+function renderWalletStepDesc(tx, walletDef) {
+  if (isWalletTopUp(tx, walletDef)) {
+    const owner = getWalletOwner(tx, walletDef);
     const payer = tx.payer === 'B' ? 'B' : 'A';
     if (payer !== owner) {
       return `${personImg(payer, 'inline')} 幫 ${personImg(owner, 'inline')} 現金增值`;
     }
     return `${personImg(owner, 'inline')} 現金增值`;
   }
-  if (isSuicaCredit(tx)) {
-    return '🐧 餘額調整';
+  if (isWalletCredit(tx, walletDef)) {
+    return `${walletDef.emoji} 餘額調整`;
   }
   return escapeHtml(getTransactionTitle(tx));
 }
 
-function renderSuicaWalletMatrixRow(tx, kind) {
+function renderWalletMatrixRow(tx, kind, walletDef) {
   const txKey = escapeHtml(getTxKey(tx));
   const amount = Number(tx.amount) || 0;
   const sign = kind === 'spent' ? '−' : '+';
   const netClass = kind === 'spent' ? 'negative' : 'positive';
   return `<tr class="help-pay-matrix-row" data-detail-key="${txKey}" tabindex="0" role="button" aria-label="查看詳情">
-    <td class="help-pay-matrix-desc">${renderSuicaWalletStepDesc(tx)}</td>
-    <td class="help-pay-matrix-amt"><span class="explain-step-net ${netClass}">${sign}${escapeHtml(formatMoney(amount, 'JPY'))}</span></td>
+    <td class="help-pay-matrix-desc">${renderWalletStepDesc(tx, walletDef)}</td>
+    <td class="help-pay-matrix-amt"><span class="explain-step-net ${netClass}">${sign}${escapeHtml(formatMoney(amount, walletDef.currency))}</span></td>
   </tr>`;
 }
 
-function renderSuicaWalletMatrixSection(txs, kind, totalLabel) {
+function renderWalletMatrixSection(txs, kind, totalLabel, walletDef) {
   if (!txs.length) return '';
   const total = txs.reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
   const sign = kind === 'spent' ? '−' : '+';
-  const rows = txs.map((tx) => renderSuicaWalletMatrixRow(tx, kind)).join('');
+  const rows = txs.map((tx) => renderWalletMatrixRow(tx, kind, walletDef)).join('');
   const maxH = Math.min(EXPLAIN_SCROLL_MAX, 140);
-  return `<div class="explain-scroll-wrap explain-scroll-matrix suica-matrix-scroll" style="max-height:${maxH}px">
-    <table class="help-pay-matrix suica-wallet-matrix" aria-label="Suica 明細">
+  const slug = walletDef.view;
+  return `<div class="explain-scroll-wrap explain-scroll-matrix ${slug}-matrix-scroll" style="max-height:${maxH}px">
+    <table class="help-pay-matrix ${slug}-wallet-matrix" aria-label="${walletDef.label} 明細">
       <thead><tr><th scope="col">記錄</th><th scope="col">金額</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </div>
-  <div class="help-pay-matrix-footer suica-matrix-footer">
-    <div class="help-pay-matrix-total-row suica-matrix-total-row">
+  <div class="help-pay-matrix-footer ${slug}-matrix-footer">
+    <div class="help-pay-matrix-total-row ${slug}-matrix-total-row">
       <span>${escapeHtml(totalLabel)}</span>
-      <span>${sign}${escapeHtml(formatMoney(total, 'JPY'))}</span>
+      <span>${sign}${escapeHtml(formatMoney(total, walletDef.currency))}</span>
     </div>
   </div>`;
 }
 
-function renderSuicaWalletPersonBox(person) {
-  const { toppedUp, spent } = getSuicaWalletTxsForPerson(person);
-  const wallet = calcSuicaWallet(person);
+function renderWalletPersonBox(person, walletDef) {
+  const { toppedUp, spent } = getWalletTxsForPerson(person, walletDef);
+  const wallet = calcWallet(walletDef, person);
+  const slug = walletDef.view;
+  const cur = walletDef.currency;
 
-  let html = `<div class="suica-explain-person-box" aria-label="${escapeHtml(personName(person))} Suica">`;
-  html += `<div class="suica-explain-person-head">${personImg(person, 'inline')}</div>`;
+  let html = `<div class="${slug}-explain-person-box" aria-label="${escapeHtml(personName(person))} ${walletDef.label}">`;
+  html += `<div class="${slug}-explain-person-head">${personImg(person, 'inline')}</div>`;
 
-  html += `<div class="explain-section suica-explain-section"><div class="explain-section-title">① 增值（入錢包）</div>`;
+  html += `<div class="explain-section ${slug}-explain-section"><div class="explain-section-title">① 增值（入錢包）</div>`;
   if (!toppedUp.length) html += `<p class="explain-empty">未有增值紀錄</p>`;
-  else html += renderSuicaWalletMatrixSection(toppedUp, 'topup', '增值合共');
+  else html += renderWalletMatrixSection(toppedUp, 'topup', '增值合共', walletDef);
   html += `</div>`;
 
-  html += `<div class="explain-section suica-explain-section"><div class="explain-section-title">② 用 Suica 俾錢</div>`;
-  if (!spent.length) html += `<p class="explain-empty">未有 Suica 消費</p>`;
-  else html += renderSuicaWalletMatrixSection(spent, 'spent', '用咗合共');
+  html += `<div class="explain-section ${slug}-explain-section"><div class="explain-section-title">② 用 ${walletDef.label} 俾錢</div>`;
+  if (!spent.length) html += `<p class="explain-empty">未有 ${walletDef.label} 消費</p>`;
+  else html += renderWalletMatrixSection(spent, 'spent', '用咗合共', walletDef);
   html += `</div>`;
 
-  const balanceFormula = isNegligibleMoney(wallet.initial, 'JPY')
-    ? `${escapeHtml(formatMoney(wallet.toppedUp, 'JPY'))} − ${escapeHtml(formatMoney(wallet.spent, 'JPY'))} = ${moneyFigHtml(wallet.balance, 'JPY')}`
-    : `${escapeHtml(formatMoney(wallet.initial, 'JPY'))} + ${escapeHtml(formatMoney(wallet.toppedUp, 'JPY'))} − ${escapeHtml(formatMoney(wallet.spent, 'JPY'))} = ${moneyFigHtml(wallet.balance, 'JPY')}`;
+  const balanceFormula = isNegligibleMoney(wallet.initial, cur)
+    ? `${escapeHtml(formatMoney(wallet.toppedUp, cur))} − ${escapeHtml(formatMoney(wallet.spent, cur))} = ${moneyFigHtml(wallet.balance, cur)}`
+    : `${escapeHtml(formatMoney(wallet.initial, cur))} + ${escapeHtml(formatMoney(wallet.toppedUp, cur))} − ${escapeHtml(formatMoney(wallet.spent, cur))} = ${moneyFigHtml(wallet.balance, cur)}`;
 
-  html += `<div class="help-pay-matrix-footer suica-explain-balance-footer">
+  html += `<div class="help-pay-matrix-footer ${slug}-explain-balance-footer">
     <div class="help-pay-matrix-net-row"><strong>餘額</strong> ${balanceFormula}</div>
   </div>`;
 
@@ -4677,66 +4849,76 @@ function renderSuicaWalletPersonBox(person) {
   return html;
 }
 
-function renderSuicaWalletExplain() {
-  const el = $('#suica-wallet-explain');
+function renderWalletExplain(walletDef) {
+  const el = $(`#${walletDef.view}-wallet-explain`);
   if (!el) return;
-  el.innerHTML = `<div class="suica-explain-grid">${renderSuicaWalletPersonBox('A')}${renderSuicaWalletPersonBox('B')}</div>`;
+  el.innerHTML = `<div class="${walletDef.view}-explain-grid">${renderWalletPersonBox('A', walletDef)}${renderWalletPersonBox('B', walletDef)}</div>`;
   bindDetailTriggers(el);
 }
+function renderSuicaWalletExplain() { renderWalletExplain(WALLETS.Suica); }
 
 function updateSettlementChromeVisibility(net = calcSummary().net) {
-  const isSuicaView = currencyView === 'suica';
+  const isWalletView = currencyView === 'suica' || currencyView === 'wowpass';
   const jpyDebt = !isNegligibleMoney(net.JPY, 'JPY');
   const hkdDebt = !isNegligibleMoney(net.HKD, 'HKD');
+  const krwDebt = !isNegligibleMoney(net.KRW || 0, 'KRW');
   const showRepay =
-    isSuicaView
+    isWalletView
       ? false
       : currencyView === 'jpy'
         ? jpyDebt
         : currencyView === 'hkd'
           ? hkdDebt
-          : jpyDebt || hkdDebt;
+          : currencyView === 'krw'
+            ? krwDebt
+            : jpyDebt || hkdDebt || krwDebt;
 
   // 即使未有互相幫俾，都顯示空狀態，唔好成個 block 收埋
   $('#settlement-actions')?.classList.toggle('hidden', !showRepay);
-  $('#settlement-card')?.classList.toggle('hidden', isSuicaView);
-  $('#settlement-explain-details')?.classList.toggle('hidden', isSuicaView);
+  $('#settlement-card')?.classList.toggle('hidden', isWalletView);
+  $('#settlement-explain-details')?.classList.toggle('hidden', isWalletView);
 }
 
-function updateSuicaAdjustDiffHint() {
-  const hint = $('#suica-adjust-diff-hint');
-  const person = $('#suica-adjust-person')?.value === 'B' ? 'B' : 'A';
-  const current = calcSuicaWallet(person).balance;
-  const next = Number($('#suica-adjust-amount')?.value);
+function updateWalletAdjustDiffHint(walletDef) {
+  const slug = walletDef.view;
+  const hint = $(`#${slug}-adjust-diff-hint`);
+  const person = $(`#${slug}-adjust-person`)?.value === 'B' ? 'B' : 'A';
+  const current = calcWallet(walletDef, person).balance;
+  const next = Number($(`#${slug}-adjust-amount`)?.value);
   if (!hint) return;
   if (!Number.isFinite(next)) {
-    hint.textContent = `而家餘額 ${formatMoney(current, 'JPY')}`;
+    hint.textContent = `而家餘額 ${formatMoney(current, walletDef.currency)}`;
     return;
   }
   const diff = next - current;
-  if (Math.abs(diff) <= moneyEpsilon('JPY')) {
+  if (Math.abs(diff) <= moneyEpsilon(walletDef.currency)) {
     hint.textContent = '餘額無變動';
     return;
   }
   if (diff > 0) {
-    hint.textContent = `會增加 ${formatMoney(diff, 'JPY')}，記做「${SUICA_ADJUST_CATEGORY}」調整`;
+    hint.textContent = `會增加 ${formatMoney(diff, walletDef.currency)}，記做「${SUICA_ADJUST_CATEGORY}」調整`;
   } else {
-    hint.textContent = `會減少 ${formatMoney(Math.abs(diff), 'JPY')}，記做「${SUICA_ADJUST_CATEGORY}」`;
+    hint.textContent = `會減少 ${formatMoney(Math.abs(diff), walletDef.currency)}，記做「${SUICA_ADJUST_CATEGORY}」`;
   }
 }
+function updateSuicaAdjustDiffHint() { updateWalletAdjustDiffHint(WALLETS.Suica); }
+function updateWowpassAdjustDiffHint() { updateWalletAdjustDiffHint(WALLETS.WOWPASS); }
 
-function openSuicaAdjustModal(person) {
+function openWalletAdjustModal(person, walletDef) {
+  const slug = walletDef.view;
   const owner = person === 'B' ? 'B' : 'A';
-  const wallet = calcSuicaWallet(owner);
-  $('#suica-adjust-person').value = owner;
-  $('#suica-adjust-amount').value = String(Math.round(wallet.balance));
-  const context = $('#suica-adjust-context');
+  const wallet = calcWallet(walletDef, owner);
+  $(`#${slug}-adjust-person`).value = owner;
+  $(`#${slug}-adjust-amount`).value = String(Math.round(wallet.balance));
+  const context = $(`#${slug}-adjust-context`);
   if (context) {
-    context.innerHTML = `${personImg(owner, 'inline')} 而家餘額 ${escapeHtml(formatMoney(wallet.balance, 'JPY'))}`;
+    context.innerHTML = `${personImg(owner, 'inline')} 而家餘額 ${escapeHtml(formatMoney(wallet.balance, walletDef.currency))}`;
   }
-  updateSuicaAdjustDiffHint();
-  openModal(els.suicaAdjustModal);
+  updateWalletAdjustDiffHint(walletDef);
+  openModal(slug === 'wowpass' ? els.wowpassAdjustModal : els.suicaAdjustModal);
 }
+function openSuicaAdjustModal(person) { openWalletAdjustModal(person, WALLETS.Suica); }
+function openWowpassAdjustModal(person) { openWalletAdjustModal(person, WALLETS.WOWPASS); }
 
 function getFilteredTransactions() {
   let list = [...transactions];
@@ -4962,15 +5144,12 @@ function isPersonSpendExpenseTx(tx) {
 }
 
 function personSpendSuicaBadgeHtml(tx) {
-  if (isSuicaBalanceAdjust(tx)) {
-    return '<span class="tx-suica-badge person-spend-suica-badge" title="Suica 餘額調整">🐧±</span>';
-  }
-  if (isSuicaPayment(tx)) {
-    return '<span class="tx-suica-badge person-spend-suica-badge" title="Suica 俾錢">🐧</span>';
-  }
-  if (isSuicaTopUp(tx)) {
-    return '<span class="tx-suica-badge person-spend-suica-badge" title="Suica 增值（當用咗）">🐧+</span>';
-  }
+  const w = walletForTx(tx);
+  if (!w) return '';
+  const cls = w.key === 'WOWPASS' ? 'tx-wowpass-badge person-spend-wowpass-badge' : 'tx-suica-badge person-spend-suica-badge';
+  if (isWalletBalanceAdjust(tx, w)) return `<span class="${cls}" title="${w.label} 餘額調整">${w.emoji}±</span>`;
+  if (isWalletPayment(tx, w)) return `<span class="${cls}" title="${w.label} 俾錢">${w.emoji}</span>`;
+  if (isWalletTopUp(tx, w)) return `<span class="${cls}" title="${w.label} 增值（當用咗）">${w.emoji}+</span>`;
   return '';
 }
 
@@ -4982,14 +5161,15 @@ function syncPersonSpendSuicaTopUpBtn() {
   btn.classList.toggle('is-active', on);
   // on：增值當用咗；off：增值當轉移去錢包，用 Suica 俾先算用咗
   btn.textContent = on ? '增值＝用咗' : '增值＝轉移';
+  const walletLabel = walletLabelForCurrency(personSpendView.currency);
   btn.title = on
-    ? '而家：Suica 增值計入用咗；用 Suica 俾同餘額調整唔計。撳一下改做「增值＝轉移」。'
-    : '而家：增值只係錢轉入錢包；用 Suica 俾同餘額調整先算用咗。撳一下改做「增值＝用咗」。';
+    ? `而家：${walletLabel} 增值計入用咗；用 ${walletLabel} 俾同餘額調整唔計。撳一下改做「增值＝轉移」。`
+    : `而家：增值只係錢轉入錢包；用 ${walletLabel} 俾同餘額調整先算用咗。撳一下改做「增值＝用咗」。`;
   btn.setAttribute(
     'aria-label',
     on
-      ? 'Suica 增值計法：當用咗。撳一下改做當轉移'
-      : 'Suica 增值計法：當轉移。撳一下改做當用咗'
+      ? `${walletLabel} 增值計法：當用咗。撳一下改做當轉移`
+      : `${walletLabel} 增值計法：當轉移。撳一下改做當用咗`
   );
 }
 
@@ -5011,15 +5191,16 @@ function togglePersonSpendSummaryExpanded() {
 }
 
 function personSpendPaymentMethodLabel(tx) {
-  if (isSuicaBalanceAdjust(tx)) return 'Suica 餘額調整';
-  if (isSuicaTopUp(tx)) return '現金 → Suica 增值';
-  if (isSuicaPayment(tx) || isSuicaCredit(tx)) return 'Suica';
+  const w = walletForTx(tx);
+  if (w && isWalletBalanceAdjust(tx, w)) return `${w.label} 餘額調整`;
+  if (w && isWalletTopUp(tx, w)) return `現金 → ${w.label} 增值`;
+  if (w && (isWalletPayment(tx, w) || isWalletCredit(tx, w))) return w.label;
   return '現金';
 }
 
 function personSpendSplitReportLabel(tx, person) {
-  if (isSuicaBalanceAdjust(tx)) return '餘額調整';
-  if (isSuicaTopUp(tx)) return 'Suica 增值';
+  if (isWalletBalanceAdjust(tx)) return '餘額調整';
+  if (isWalletTopUp(tx)) return `${walletForTx(tx)?.label || '錢包'} 增值`;
   if (tx.split_mode === 'SPLIT_5050') return '一人一半';
   if (isHelpPaySplit(tx)) return '對方幫你俾';
   if (isSelfSplit(tx)) return '自己嘅';
@@ -5067,19 +5248,20 @@ function getPersonSpendReportExcludedNotes(person, currency) {
       continue;
     }
     if (modeOn) {
-      if (isSuicaBalanceAdjust(tx)) adjustSkipped += 1;
-      else if (isSuicaPayment(tx)) suicaPaySkipped += 1;
-    } else if (isSuicaTopUp(tx)) {
+      if (isWalletBalanceAdjust(tx)) adjustSkipped += 1;
+      else if (isWalletPayment(tx)) suicaPaySkipped += 1;
+    } else if (isWalletTopUp(tx)) {
       topupSkipped += 1;
     }
   }
 
   if (repayLoan) notes.push(`還錢／借錢 ${repayLoan} 筆（唔計入用咗）`);
+  const walletLabel = walletLabelForCurrency(currency);
   if (modeOn) {
-    if (suicaPaySkipped) notes.push(`Suica 俾錢 ${suicaPaySkipped} 筆（增值＝用咗模式唔重複計）`);
-    if (adjustSkipped) notes.push(`Suica 餘額調整 ${adjustSkipped} 筆（增值＝用咗模式唔計）`);
+    if (suicaPaySkipped) notes.push(`${walletLabel} 俾錢 ${suicaPaySkipped} 筆（增值＝用咗模式唔重複計）`);
+    if (adjustSkipped) notes.push(`${walletLabel} 餘額調整 ${adjustSkipped} 筆（增值＝用咗模式唔計）`);
   } else if (topupSkipped) {
-    notes.push(`Suica 增值 ${topupSkipped} 筆（增值＝轉移模式當轉移，唔計入用咗）`);
+    notes.push(`${walletLabel} 增值 ${topupSkipped} 筆（增值＝轉移模式當轉移，唔計入用咗）`);
   }
   return notes;
 }
@@ -5227,9 +5409,10 @@ function buildPersonSpendReportHtml() {
   const total = rows.reduce((sum, tx) => sum + getPersonShare(tx, person), 0);
   const parts = buildPersonSpendBreakdown(rows, person, currency);
   const modeLabel = personSpendView.showSuicaTopUp ? '增值＝用咗' : '增值＝轉移';
+  const reportWalletLabel = walletLabelForCurrency(currency);
   const modeHint = personSpendView.showSuicaTopUp
-    ? '增值計入用咗；Suica 俾錢同餘額調整唔計；唔計還錢／借錢。'
-    : '增值當轉移唔計；Suica 俾錢同餘額調整計入用咗；唔計還錢／借錢。';
+    ? `增值計入用咗；${reportWalletLabel} 俾錢同餘額調整唔計；唔計還錢／借錢。`
+    : `增值當轉移唔計；${reportWalletLabel} 俾錢同餘額調整計入用咗；唔計還錢／借錢。`;
   const personLabel = personName(person);
   const budget = Number(budgets?.[person]?.[currency]) || 0;
   const remaining = budget - total;
@@ -5243,15 +5426,17 @@ function buildPersonSpendReportHtml() {
   });
   const rateText =
     currency === 'JPY' && exchangeRateJpyHkd
-      ? `匯率 1 JPY ≈ ${escapeHtml(String(exchangeRateJpyHkd))} HKD`
-      : '';
+      ? `匯率 1 JPY ≈ ${escapeHtml(String(Number(exchangeRateJpyHkd) / 10))} HKD`
+      : currency === 'KRW' && exchangeRateKrwHkd
+        ? `匯率 1 KRW ≈ ${escapeHtml(String(exchangeRateKrwHkd))} HKD`
+        : '';
 
   const categories = buildPersonSpendReportCategoryRows(rows, person, currency);
   const partItems = [
     { label: '自己嘅', amount: parts.self, color: '#5b8def' },
     { label: '一人一半', amount: parts.half, color: '#7aa2f7' },
     { label: '對方幫你俾', amount: parts.helped, color: '#9b7ede' },
-    { label: 'Suica 增值', amount: parts.topup, color: '#1f7a54' },
+    { label: `${reportWalletLabel} 增值`, amount: parts.topup, color: walletByCurrency(currency)?.chartColor || '#1f7a54' },
     { label: '餘額調整', amount: parts.adjust, color: '#8aa9c4' },
     { label: '其他', amount: parts.other, color: '#b8b8b8' },
   ].filter((item) => !isNegligibleMoney(item.amount, currency));
@@ -5267,16 +5452,17 @@ function buildPersonSpendReportHtml() {
   const budgetMeter = buildReportBudgetMeterHtml(budget, total, remaining, currency);
 
   let walletHtml = '';
-  if (currency === 'JPY') {
-    const wallet = calcSuicaWallet(person);
+  const reportWallet = walletByCurrency(currency);
+  if (reportWallet) {
+    const wallet = calcWallet(reportWallet, person);
     walletHtml = `
       <div class="panel">
-        <h3>Suica 錢包</h3>
+        <h3>${reportWallet.label} 錢包</h3>
         <div class="mini-kpis">
-          <div><span>原有</span><strong>${escapeHtml(formatMoney(wallet.initial, 'JPY'))}</strong></div>
-          <div><span>增值</span><strong>${escapeHtml(formatMoney(wallet.toppedUp, 'JPY'))}</strong></div>
-          <div><span>已俾</span><strong>${escapeHtml(formatMoney(wallet.spent, 'JPY'))}</strong></div>
-          <div><span>餘額</span><strong>${escapeHtml(formatMoney(wallet.balance, 'JPY'))}</strong></div>
+          <div><span>原有</span><strong>${escapeHtml(formatMoney(wallet.initial, currency))}</strong></div>
+          <div><span>增值</span><strong>${escapeHtml(formatMoney(wallet.toppedUp, currency))}</strong></div>
+          <div><span>已俾</span><strong>${escapeHtml(formatMoney(wallet.spent, currency))}</strong></div>
+          <div><span>餘額</span><strong>${escapeHtml(formatMoney(wallet.balance, currency))}</strong></div>
         </div>
       </div>`;
   }
@@ -5521,7 +5707,7 @@ function buildPersonSpendReportHtml() {
   <header class="cover">
     <div>
       <h1>${escapeHtml(personLabel)} · 用咗明細報告</h1>
-      <p class="cover-meta">日本記帳 · ${escapeHtml(currency)} · ${escapeHtml(generatedText)}${rateText ? ` · ${rateText}` : ''}</p>
+      <p class="cover-meta">旅行記帳 · ${escapeHtml(currency)} · ${escapeHtml(generatedText)}${rateText ? ` · ${rateText}` : ''}</p>
       <span class="badge">${escapeHtml(modeLabel)}</span>
     </div>
     <div class="cover-total">
@@ -5610,7 +5796,7 @@ function buildPersonSpendReportHtml() {
   </section>
 
   <footer class="footer">
-    日本記帳 · ${escapeHtml(personLabel)} · ${escapeHtml(currency)} · ${escapeHtml(modeLabel)} · ${escapeHtml(generatedText)}
+    旅行記帳 · ${escapeHtml(personLabel)} · ${escapeHtml(currency)} · ${escapeHtml(modeLabel)} · ${escapeHtml(generatedText)}
   </footer>
   <script>
     window.addEventListener('load', function () {
@@ -5644,8 +5830,8 @@ function exportPersonSpendPdfReport() {
 }
 
 function personSpendShareKindLabel(tx, person) {
-  if (isSuicaBalanceAdjust(tx)) return '餘額調整';
-  if (isSuicaTopUp(tx)) return 'Suica 增值';
+  if (isWalletBalanceAdjust(tx)) return '餘額調整';
+  if (isWalletTopUp(tx)) return `${walletForTx(tx)?.label || '錢包'} 增值`;
   if (tx.split_mode === 'SPLIT_5050') {
     const full = Number(tx.amount) || 0;
     const share = getPersonShare(tx, person);
@@ -5656,13 +5842,13 @@ function personSpendShareKindLabel(tx, person) {
   }
   if (isHelpPaySplit(tx)) return '對方幫你俾';
   if (isSelfSplit(tx)) return '自己嘅';
-  if (isSuicaPayment(tx)) return 'Suica 俾';
+  if (isWalletPayment(tx)) return `${walletForTx(tx)?.label || '錢包'} 俾`;
   return '';
 }
 
 function personSpendRowHtml(tx, person, currency, { hideDate = false } = {}) {
   const share = getPersonShare(tx, person);
-  const curClass = currency === 'JPY' ? 'jpy' : 'hkd';
+  const curClass = currency === 'JPY' ? 'jpy' : currency === 'KRW' ? 'krw' : 'hkd';
   const key = escapeHtml(getTxKey(tx));
   const suicaBadge = personSpendSuicaBadgeHtml(tx);
   const time = formatRecordTime(tx.time);
@@ -5709,8 +5895,8 @@ function buildPersonSpendBreakdown(rows, person, currency) {
   };
   for (const tx of rows) {
     const share = getPersonShare(tx, person);
-    if (isSuicaBalanceAdjust(tx)) parts.adjust += share;
-    else if (isSuicaTopUp(tx)) parts.topup += share;
+    if (isWalletBalanceAdjust(tx)) parts.adjust += share;
+    else if (isWalletTopUp(tx)) parts.topup += share;
     else if (tx.split_mode === 'SPLIT_5050') parts.half += share;
     else if (isHelpPaySplit(tx)) parts.helped += share;
     else if (isSelfSplit(tx)) parts.self += share;
@@ -5731,7 +5917,7 @@ function formatPersonSpendBreakdownHtml(parts, currency) {
   push('一人一半（你份）', parts.half);
   push('對方幫你俾', parts.helped);
   push('餘額調整', parts.adjust);
-  push('Suica 增值', parts.topup);
+  push(`${walletLabelForCurrency(personSpendView.currency)} 增值`, parts.topup);
   push('其他', parts.other);
   return chips.join('');
 }
@@ -5865,7 +6051,7 @@ function renderPersonSpendChartCategoryDetail() {
   const sampleCategory = sliceMeta?.sampleCategory || categoryKey;
   const rows = getPersonSpendChartCategoryRows(categoryKey);
   const total = rows.reduce((sum, tx) => sum + getPersonShare(tx, person), 0);
-  const curClass = currency === 'JPY' ? 'jpy' : 'hkd';
+  const curClass = currency === 'JPY' ? 'jpy' : currency === 'KRW' ? 'krw' : 'hkd';
   const icon =
     categoryIconHtml(sampleCategory, 'inline', label) ||
     `<span class="category-emoji-fallback" aria-hidden="true">${getCategoryEmoji(sampleCategory)}</span>`;
@@ -5935,7 +6121,7 @@ function renderPersonSpendChartInto({
   if (!person || !currency) return;
 
   const { slices, total } = buildPersonSpendChartSlices();
-  const curClass = currency === 'JPY' ? 'jpy' : 'hkd';
+  const curClass = currency === 'JPY' ? 'jpy' : currency === 'KRW' ? 'krw' : 'hkd';
 
   const totalLabel = personSpendView.showSuicaTopUp ? '合共用咗（增值＝用咗）' : '合共用咗（增值＝轉移）';
   subtitleEl.innerHTML = `${personImg(person, 'inline')} ${escapeHtml(currency)} · ${totalLabel} ${escapeHtml(formatMoney(total, currency))}`;
@@ -6065,7 +6251,7 @@ function renderPersonSpendDayPanel(rows, person, currency) {
     return;
   }
 
-  const curClass = currency === 'JPY' ? 'jpy' : 'hkd';
+  const curClass = currency === 'JPY' ? 'jpy' : currency === 'KRW' ? 'krw' : 'hkd';
   list.innerHTML = groupPersonSpendRowsByDate(rows)
     .map((group) => {
       const dayTotal = group.items.reduce((sum, tx) => sum + getPersonShare(tx, person), 0);
@@ -6093,7 +6279,7 @@ function renderPersonSpendCategoryPanel(rows, person, currency) {
   }
 
   const { slices, total } = buildPersonSpendChartSlices();
-  const curClass = currency === 'JPY' ? 'jpy' : 'hkd';
+  const curClass = currency === 'JPY' ? 'jpy' : currency === 'KRW' ? 'krw' : 'hkd';
   const head = `<div class="person-spend-cat-row person-spend-cat-row-head" role="row">
     <span role="columnheader">分類</span>
     <span role="columnheader">筆數</span>
@@ -6128,7 +6314,7 @@ function renderPersonSpendCalcPanel(rows, person, currency) {
   const total = rows.reduce((sum, tx) => sum + getPersonShare(tx, person), 0);
   const parts = buildPersonSpendBreakdown(rows, person, currency);
   const modeLabel = personSpendView.showSuicaTopUp ? '增值＝用咗' : '增值＝轉移';
-  const curClass = currency === 'JPY' ? 'jpy' : 'hkd';
+  const curClass = currency === 'JPY' ? 'jpy' : currency === 'KRW' ? 'krw' : 'hkd';
 
   if (!rows.length) {
     host.innerHTML = `<p class="person-spend-empty">呢個篩選之下未有用咗紀錄</p>`;
@@ -6167,7 +6353,7 @@ function renderPersonSpendCalcPanel(rows, person, currency) {
       ${line('一人一半（你份）', parts.half)}
       ${line('對方幫你俾', parts.helped)}
       ${line('餘額調整', parts.adjust, personSpendView.showSuicaTopUp ? '' : '而家當用咗')}
-      ${line('Suica 增值', parts.topup, personSpendView.showSuicaTopUp ? '而家計入用咗' : '而家當轉移，唔計入')}
+      ${line(`${walletLabelForCurrency(personSpendView.currency)} 增值`, parts.topup, personSpendView.showSuicaTopUp ? '而家計入用咗' : '而家當轉移，唔計入')}
       ${line('其他', parts.other)}
       <div class="person-spend-calc-row person-spend-calc-row-total">
         <span class="person-spend-calc-desc">合共用咗</span>
@@ -6236,7 +6422,7 @@ function openPersonSpendModal(person, currency) {
   personSpendView.sort = 'date-desc';
   personSpendView.view = 'day';
   // 預設：增值＝用咗（JPY）；可切去「增值＝轉移」
-  personSpendView.showSuicaTopUp = currency === 'JPY';
+  personSpendView.showSuicaTopUp = currency === 'JPY' || currency === 'KRW';
   personSpendView.summaryExpanded = true;
 
   const catEl = $('#person-spend-category');
@@ -6342,10 +6528,19 @@ function populateBudgetForm() {
   $('#budget-b-hkd').value = budgets.B.HKD;
   if ($('#budget-a-suica')) $('#budget-a-suica').value = budgets.A.Suica || 0;
   if ($('#budget-b-suica')) $('#budget-b-suica').value = budgets.B.Suica || 0;
+  if ($('#budget-a-krw')) $('#budget-a-krw').value = budgets.A.KRW;
+  if ($('#budget-b-krw')) $('#budget-b-krw').value = budgets.B.KRW;
+  if ($('#budget-a-wowpass')) $('#budget-a-wowpass').value = budgets.A.WOWPASS || 0;
+  if ($('#budget-b-wowpass')) $('#budget-b-wowpass').value = budgets.B.WOWPASS || 0;
   const rateInput = $('#budget-exchange-rate');
   if (rateInput) {
     rateInput.value = exchangeRateJpyHkd;
     updateExchangeRateHint();
+  }
+  const krwRateInput = $('#budget-exchange-rate-krw');
+  if (krwRateInput) {
+    krwRateInput.value = exchangeRateKrwHkd;
+    updateExchangeRateKrwHint();
   }
 }
 
@@ -6387,6 +6582,8 @@ function updateMoneyPrefix(prefixEl, currency) {
   prefixEl.textContent = getCurrencySymbol(currency);
   prefixEl.classList.toggle('prefix-jpy', currency === 'JPY');
   prefixEl.classList.toggle('prefix-hkd', currency === 'HKD');
+  prefixEl.classList.toggle('prefix-krw', currency === 'KRW');
+  prefixEl.classList.toggle('prefix-wowpass', currency === 'WOWPASS');
 }
 
 function setupMoneyInputs() {
@@ -6430,17 +6627,19 @@ function updateExpenseSplitHint(prefix = 'expense') {
     base = `${personImg('B', 'inline')} 自己嘅，自己俾 → 唔使還`;
   }
 
-  if (category === SUICA_CATEGORY) {
+  const hintTopUpWallet = walletByCategory(category);
+  if (hintTopUpWallet) {
     const owner = split === 'FOR_B' ? 'B' : 'A';
     const isHelp = payer !== owner;
     const topUpHint = isHelp
-      ? `${personImg(payer, 'inline')} 幫 ${personImg(owner, 'inline')} 增值 Suica`
-      : `${personImg(owner, 'inline')} 自己增值 Suica`;
-    hint.innerHTML = `${base ? `${base}<br>` : ''}${topUpHint} · 現金轉入錢包（計入現金用咗／扣剩餘）· 強制 JPY`;
+      ? `${personImg(payer, 'inline')} 幫 ${personImg(owner, 'inline')} 增值 ${hintTopUpWallet.label}`
+      : `${personImg(owner, 'inline')} 自己增值 ${hintTopUpWallet.label}`;
+    hint.innerHTML = `${base ? `${base}<br>` : ''}${topUpHint} · 現金轉入錢包（計入現金用咗／扣剩餘）· 強制 ${hintTopUpWallet.currency}`;
     return;
   }
-  if (payment === PAYMENT_SUICA) {
-    hint.innerHTML = `${base ? `${base}<br>` : ''}🐧 用 Suica 俾：扣錢包餘額，唔再扣現金預算`;
+  const hintPayWallet = walletByPayment(payment);
+  if (hintPayWallet) {
+    hint.innerHTML = `${base ? `${base}<br>` : ''}${hintPayWallet.emoji} 用 ${hintPayWallet.label} 俾：扣錢包餘額，唔再扣現金預算`;
     return;
   }
 
@@ -6704,11 +6903,41 @@ function convertJpyToHkd(jpyAmount) {
   return roundMoney((jpy * rate) / 10, 'HKD');
 }
 
+function getExchangeRateKrwHkdNumber() {
+  const n = Number(sanitizeRateInputValue(exchangeRateKrwHkd));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** 直接報價：rate 0.0059 → ₩10,000 = HK$59 */
+function convertKrwToHkd(krwAmount) {
+  const rate = getExchangeRateKrwHkdNumber();
+  if (rate == null) return null;
+  const krw = Number(krwAmount) || 0;
+  if (krw <= 0) return null;
+  return roundMoney(krw * rate, 'HKD');
+}
+
 function buildTransactionEquivHkdHtml(tx) {
-  if (tx.currency !== 'JPY') return '';
-  const hkd = convertJpyToHkd(tx.amount);
+  const hkd = tx.currency === 'JPY'
+    ? convertJpyToHkd(tx.amount)
+    : tx.currency === 'KRW'
+      ? convertKrwToHkd(tx.amount)
+      : null;
   if (hkd == null) return '';
   return `<span class="tx-record-equiv">≈ ${escapeHtml(formatMoney(hkd, 'HKD'))}</span>`;
+}
+
+function updateExchangeRateKrwHint() {
+  const hint = $('#budget-exchange-rate-krw-hint');
+  const rateInput = $('#budget-exchange-rate-krw');
+  if (!hint || !rateInput) return;
+  const n = Number(sanitizeRateInputValue(rateInput.value));
+  if (Number.isFinite(n) && n > 0) {
+    const preview = formatMoney(roundMoney(10000 * n, 'HKD'), 'HKD');
+    hint.textContent = `即 1 韓圜 = ${rateInput.value} 港幣（₩10,000 ≈ ${preview}）`;
+  } else {
+    hint.textContent = '例如輸入 0.0059，即 1 韓圜 = 0.0059 港幣（₩10,000 ≈ HK$59）';
+  }
 }
 
 function updateExchangeRateHint() {
@@ -6726,9 +6955,15 @@ function updateExchangeRateHint() {
 function loadExchangeRatePref() {
   try {
     const raw = localStorage.getItem(EXCHANGE_RATE_STORAGE_KEY);
-    if (raw == null || raw === '') return;
-    const cleaned = sanitizeRateInputValue(raw);
-    if (cleaned !== '') exchangeRateJpyHkd = cleaned;
+    if (raw != null && raw !== '') {
+      const cleaned = sanitizeRateInputValue(raw);
+      if (cleaned !== '') exchangeRateJpyHkd = cleaned;
+    }
+    const rawKrw = localStorage.getItem(EXCHANGE_RATE_KRW_STORAGE_KEY);
+    if (rawKrw != null && rawKrw !== '') {
+      const cleanedKrw = sanitizeRateInputValue(rawKrw);
+      if (cleanedKrw !== '') exchangeRateKrwHkd = cleanedKrw;
+    }
   } catch (_) {}
 }
 
@@ -6741,13 +6976,30 @@ function saveExchangeRatePref(value) {
   } catch (_) {}
 }
 
+function saveExchangeRateKrwPref(value) {
+  const cleaned = sanitizeRateInputValue(value);
+  exchangeRateKrwHkd = cleaned;
+  try {
+    if (cleaned === '') localStorage.removeItem(EXCHANGE_RATE_KRW_STORAGE_KEY);
+    else localStorage.setItem(EXCHANGE_RATE_KRW_STORAGE_KEY, cleaned);
+  } catch (_) {}
+}
+
 function setupExchangeRateInput() {
   const rateInput = $('#budget-exchange-rate');
-  if (!rateInput) return;
-  rateInput.addEventListener('input', () => {
-    rateInput.value = sanitizeRateInputValue(rateInput.value);
-    updateExchangeRateHint();
-  });
+  if (rateInput) {
+    rateInput.addEventListener('input', () => {
+      rateInput.value = sanitizeRateInputValue(rateInput.value);
+      updateExchangeRateHint();
+    });
+  }
+  const krwRateInput = $('#budget-exchange-rate-krw');
+  if (krwRateInput) {
+    krwRateInput.addEventListener('input', () => {
+      krwRateInput.value = sanitizeRateInputValue(krwRateInput.value);
+      updateExchangeRateKrwHint();
+    });
+  }
 }
 
 function loadRemainDisplayPrefs() {
@@ -6757,6 +7009,7 @@ function loadRemainDisplayPrefs() {
     const parsed = JSON.parse(raw);
     if (typeof parsed.JPY === 'boolean') remainDisplayPrefs.JPY = parsed.JPY;
     if (typeof parsed.HKD === 'boolean') remainDisplayPrefs.HKD = parsed.HKD;
+    if (typeof parsed.KRW === 'boolean') remainDisplayPrefs.KRW = parsed.KRW;
   } catch (_) {}
 }
 
@@ -6771,7 +7024,7 @@ function isRemainDisplayEnabled(currency) {
 }
 
 function applyRemainDisplayVisibility() {
-  ['JPY', 'HKD'].forEach((cur) => {
+  ['JPY', 'HKD', 'KRW'].forEach((cur) => {
     const lower = cur.toLowerCase();
     const show = isRemainDisplayEnabled(cur);
     document.querySelectorAll(`.remain-value[data-currency="${lower}"]`).forEach((el) => {
@@ -6796,7 +7049,7 @@ function syncRemainDisplayToggleButtons() {
 }
 
 function toggleRemainDisplay(currency) {
-  if (currency !== 'JPY' && currency !== 'HKD') return;
+  if (currency !== 'JPY' && currency !== 'HKD' && currency !== 'KRW') return;
   remainDisplayPrefs[currency] = !isRemainDisplayEnabled(currency);
   saveRemainDisplayPrefs();
   syncRemainDisplayToggleButtons();
@@ -7087,7 +7340,7 @@ function updateLoanModalView() {
 }
 
 function openLoanModal() {
-  setToggleValue('#loan-currency-toggle', '#loan-currency', 'currency', currencyView === 'hkd' ? 'HKD' : 'JPY');
+  setToggleValue('#loan-currency-toggle', '#loan-currency', 'currency', currencyView === 'hkd' ? 'HKD' : currencyView === 'krw' ? 'KRW' : 'JPY');
   setToggleValue('#loan-direction-toggle', '#loan-direction', 'direction', 'A_TO_B');
   $('#loan-note').value = '';
   $('#loan-amount').value = '';
@@ -7128,7 +7381,7 @@ function openEditModal(key) {
   } else {
     essentialsRow?.classList.remove('hidden');
     setExpenseEssentials('edit', {
-      currency: isSuicaPayment(tx) || isSuicaTopUp(tx) ? 'JPY' : tx.currency,
+      currency: walletForTx(tx) ? walletForTx(tx).currency : tx.currency,
       payer: tx.payer,
       split: tx.split_mode,
       payment: getPaymentMethod(tx),
@@ -7470,13 +7723,13 @@ function applyCurrencyView() {
     const panelKey = panel.dataset.currencyPanel;
     const show =
       currencyView === 'all'
-        ? panelKey === 'jpy' || panelKey === 'hkd'
+        ? panelKey === 'jpy' || panelKey === 'hkd' || panelKey === 'krw'
         : panelKey === currencyView;
     panel.classList.toggle('hidden', !show);
   });
 
   updateSettlementChromeVisibility();
-  if (currencyView !== 'suica') {
+  if (currencyView !== 'suica' && currencyView !== 'wowpass') {
     renderSettlementExplain();
   }
 }
@@ -7485,6 +7738,7 @@ function setupCurrencyViewSelector() {
   document.querySelectorAll('[data-currency-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
       currencyView = btn.dataset.currencyView;
+      try { localStorage.setItem(CURRENCY_VIEW_STORAGE_KEY, currencyView); } catch (_) {}
       applyCurrencyView();
     });
   });
@@ -7586,61 +7840,65 @@ function setupEventListeners() {
   });
   setupRepayNoteSelect();
 
-  $('#suica-adjust-amount')?.addEventListener('input', updateSuicaAdjustDiffHint);
-  document.querySelectorAll('.suica-wallet-edit-btn').forEach((btn) => {
-    btn.addEventListener('click', () => openSuicaAdjustModal(btn.dataset.suicaPerson));
-  });
-  $('#suica-adjust-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!beginMutation()) return;
+  WALLET_LIST.forEach((walletDef) => {
+    const slug = walletDef.view;
+    $(`#${slug}-adjust-amount`)?.addEventListener('input', () => updateWalletAdjustDiffHint(walletDef));
+    document.querySelectorAll(`.${slug}-wallet-edit-btn`).forEach((btn) => {
+      btn.addEventListener('click', () => openWalletAdjustModal(btn.dataset[`${slug}Person`], walletDef));
+    });
+    $(`#${slug}-adjust-form`)?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!beginMutation()) return;
 
-    const person = $('#suica-adjust-person')?.value === 'B' ? 'B' : 'A';
-    const current = calcSuicaWallet(person).balance;
-    const next = Number($('#suica-adjust-amount')?.value);
-    const category = SUICA_ADJUST_CATEGORY;
+      const person = $(`#${slug}-adjust-person`)?.value === 'B' ? 'B' : 'A';
+      const current = calcWallet(walletDef, person).balance;
+      const next = Number($(`#${slug}-adjust-amount`)?.value);
+      const category = SUICA_ADJUST_CATEGORY;
+      const modal = slug === 'wowpass' ? els.wowpassAdjustModal : els.suicaAdjustModal;
 
-    if (!Number.isFinite(next) || next < 0) {
+      if (!Number.isFinite(next) || next < 0) {
+        endMutation();
+        showToast('請填寫有效餘額', 'error');
+        return;
+      }
+
+      const diff = next - current;
+      if (Math.abs(diff) <= moneyEpsilon(walletDef.currency)) {
+        endMutation();
+        closeModal(modal);
+        showToast('餘額無變動', 'info');
+        return;
+      }
+
+      const amount = Math.abs(diff);
+      const isCredit = diff > 0;
+      const tx = {
+        date: todayISO(),
+        category,
+        description: isCredit
+          ? encodeWalletCreditDescription(walletDef, walletDef.adjustNote)
+          : encodeWalletPayDescription(walletDef, walletDef.adjustNote),
+        currency: walletDef.currency,
+        amount,
+        payer: person,
+        split_mode: selfSplitForPayer(person),
+        payment_method: isCredit ? PAYMENT_CASH : walletDef.payment,
+        time: nowLocalTimeHM(),
+      };
+
+      closeModal(modal);
+      try {
+        tx.location = await captureCurrentLocation();
+      } catch (_) {}
+      enqueueCreate(tx);
       endMutation();
-      showToast('請填寫有效餘額', 'error');
-      return;
-    }
-
-    const diff = next - current;
-    if (Math.abs(diff) <= moneyEpsilon('JPY')) {
-      endMutation();
-      closeModal(els.suicaAdjustModal);
-      showToast('餘額無變動', 'info');
-      return;
-    }
-
-    const amount = Math.abs(diff);
-    const isCredit = diff > 0;
-    const tx = {
-      date: todayISO(),
-      category,
-      description: isCredit
-        ? encodeSuicaCreditDescription(SUICA_ADJUST_NOTE)
-        : encodeSuicaPayDescription(SUICA_ADJUST_NOTE),
-      currency: 'JPY',
-      amount,
-      payer: person,
-      split_mode: selfSplitForPayer(person),
-      payment_method: isCredit ? PAYMENT_CASH : PAYMENT_SUICA,
-      time: nowLocalTimeHM(),
-    };
-
-    closeModal(els.suicaAdjustModal);
-    try {
-      tx.location = await captureCurrentLocation();
-    } catch (_) {}
-    enqueueCreate(tx);
-    endMutation();
-    SyncManager.scheduleSync();
-    showToast(
-      `${personImg(person, 'inline')} Suica 餘額已改為 ${formatMoney(next, 'JPY')}`,
-      'success'
-    );
-    onRecordSyncComplete();
+      SyncManager.scheduleSync();
+      showToast(
+        `${personImg(person, 'inline')} ${walletDef.label} 餘額已改為 ${formatMoney(next, walletDef.currency)}`,
+        'success'
+      );
+      onRecordSyncComplete();
+    });
   });
 
   $('#btn-edit-budget').addEventListener('click', openBudgetModal);
@@ -7855,22 +8113,25 @@ function setupEventListeners() {
       return;
     }
 
+    const topUpWallet = walletByCategory(category);
     const paymentMethod =
-      category === SUICA_CATEGORY ? PAYMENT_CASH : getExpensePaymentMethodValue('expense');
+      topUpWallet ? PAYMENT_CASH : getExpensePaymentMethodValue('expense');
+    const payWallet = walletByPayment(paymentMethod);
     let currency = $('#expense-currency').value;
     const payer = $('#expense-payer').value === 'B' ? 'B' : 'A';
     let splitMode = getExpenseSplitModeValue('expense');
-    if (category === SUICA_CATEGORY || paymentMethod === PAYMENT_SUICA) {
-      currency = 'JPY';
+    if (topUpWallet) {
+      currency = topUpWallet.currency;
+    } else if (payWallet) {
+      currency = payWallet.currency;
     }
-    if (category === SUICA_CATEGORY) {
+    if (topUpWallet) {
       if (splitMode === 'SPLIT_5050') splitMode = selfSplitForPayer(payer);
     }
     const rawDescription = String(form.get('description') || '').trim();
-    const description =
-      paymentMethod === PAYMENT_SUICA
-        ? encodeSuicaPayDescription(rawDescription)
-        : stripSuicaMarkers(rawDescription);
+    const description = payWallet
+      ? encodeWalletPayDescription(payWallet, rawDescription)
+      : stripWalletMarkers(rawDescription);
 
     const tx = {
       date: form.get('date') || $('#expense-date')?.value || '',
@@ -7896,13 +8157,13 @@ function setupEventListeners() {
       return;
     }
 
-    if (paymentMethod === PAYMENT_SUICA) {
-      const suicaPayer = tx.payer === 'B' ? 'B' : 'A';
-      const wallet = calcSuicaWallet(suicaPayer);
-      if (tx.amount - wallet.balance > moneyEpsilon('JPY')) {
+    if (payWallet) {
+      const walletPayer = tx.payer === 'B' ? 'B' : 'A';
+      const wallet = calcWallet(payWallet, walletPayer);
+      if (tx.amount - wallet.balance > moneyEpsilon(payWallet.currency)) {
         endMutation();
         showToast(
-          `${personName(suicaPayer)} 嘅 Suica 餘額不足（而家 ${formatMoney(wallet.balance, 'JPY')}）`,
+          `${personName(walletPayer)} 嘅 ${payWallet.label} 餘額不足（而家 ${formatMoney(wallet.balance, payWallet.currency)}）`,
           'error'
         );
         return;
@@ -7971,13 +8232,14 @@ function setupEventListeners() {
       $('#expense-custom-category-row').classList.add('hidden');
       $('#expense-custom-category').value = '';
       clearAllExpensePartialExtras('expense');
+      const resetCurrency = currencyView === 'krw' ? 'KRW' : currencyView === 'hkd' ? 'HKD' : 'JPY';
       setExpenseEssentials('expense', {
-        currency: 'JPY',
+        currency: resetCurrency,
         payer: 'A',
         split: 'SPLIT_5050',
         payment: PAYMENT_CASH,
       });
-      updateMoneyPrefix($('#expense-amount-prefix'), 'JPY');
+      updateMoneyPrefix($('#expense-amount-prefix'), resetCurrency);
       showToast(
         `${uiIconHtml('success', 'btn')} 已新增${txsToCreate.length > 1 ? ` ${txsToCreate.length} 筆` : ''}`,
         'success'
@@ -7997,16 +8259,24 @@ function setupEventListeners() {
       A: {
         JPY: Number($('#budget-a-jpy').value),
         HKD: Number($('#budget-a-hkd').value),
+        KRW: Number($('#budget-a-krw')?.value || 0),
         Suica: Number($('#budget-a-suica')?.value || 0),
+        WOWPASS: Number($('#budget-a-wowpass')?.value || 0),
       },
       B: {
         JPY: Number($('#budget-b-jpy').value),
         HKD: Number($('#budget-b-hkd').value),
+        KRW: Number($('#budget-b-krw')?.value || 0),
         Suica: Number($('#budget-b-suica')?.value || 0),
+        WOWPASS: Number($('#budget-b-wowpass')?.value || 0),
       },
     };
 
-    enqueueBudgetUpdate(newBudgets, $('#budget-exchange-rate')?.value || '');
+    enqueueBudgetUpdate(
+      newBudgets,
+      $('#budget-exchange-rate')?.value || '',
+      $('#budget-exchange-rate-krw')?.value || ''
+    );
     endMutation();
     SyncManager.scheduleSync();
     closeModal(els.budgetModal);
@@ -8052,41 +8322,46 @@ function setupEventListeners() {
 
     const editTime = normalizeTimeInput($('#edit-time')?.value, existing.time);
 
+    const editTopUpWallet = walletByCategory(category);
     const paymentMethod = isCashTransferTransaction(existing)
       ? PAYMENT_CASH
-      : category === SUICA_CATEGORY
+      : editTopUpWallet
         ? PAYMENT_CASH
         : getExpensePaymentMethodValue('edit');
+    const editPayWallet = walletByPayment(paymentMethod);
     let currency = $('#edit-currency').value;
     const payer = $('#edit-payer').value === 'B' ? 'B' : 'A';
     let splitMode = resolveEditSplitMode(existing);
-    if (category === SUICA_CATEGORY || paymentMethod === PAYMENT_SUICA) {
-      currency = 'JPY';
+    if (editTopUpWallet) {
+      currency = editTopUpWallet.currency;
+    } else if (editPayWallet) {
+      currency = editPayWallet.currency;
     }
-    if (category === SUICA_CATEGORY) {
+    if (editTopUpWallet) {
       if (splitMode === 'SPLIT_5050') splitMode = selfSplitForPayer(payer);
     }
     const rawDescription = $('#edit-description').value.trim();
-    let description = stripSuicaMarkers(rawDescription);
-    if (paymentMethod === PAYMENT_SUICA) {
-      description = encodeSuicaPayDescription(description);
-    } else if (isSuicaCredit(existing) && category !== SUICA_CATEGORY) {
-      description = encodeSuicaCreditDescription(description || SUICA_ADJUST_NOTE);
+    let description = stripWalletMarkers(rawDescription);
+    const existingWallet = walletForTx(existing);
+    if (editPayWallet) {
+      description = encodeWalletPayDescription(editPayWallet, description);
+    } else if (existingWallet && isWalletCredit(existing, existingWallet) && !editTopUpWallet) {
+      description = encodeWalletCreditDescription(existingWallet, description || existingWallet.adjustNote);
     }
 
-    if (paymentMethod === PAYMENT_SUICA) {
-      const wallet = calcSuicaWallet(payer);
-      const previousSuicaAmount =
-        isSuicaPayment(existing) &&
-        existing.currency === 'JPY' &&
+    if (editPayWallet) {
+      const wallet = calcWallet(editPayWallet, payer);
+      const previousWalletAmount =
+        isWalletPayment(existing, editPayWallet) &&
+        existing.currency === editPayWallet.currency &&
         (existing.payer === 'B' ? 'B' : 'A') === payer
           ? Number(existing.amount) || 0
           : 0;
-      const available = wallet.balance + previousSuicaAmount;
-      if (amount - available > moneyEpsilon('JPY')) {
+      const available = wallet.balance + previousWalletAmount;
+      if (amount - available > moneyEpsilon(editPayWallet.currency)) {
         endMutation();
         showToast(
-          `${personName(payer)} 嘅 Suica 餘額不足（而家 ${formatMoney(available, 'JPY')}）`,
+          `${personName(payer)} 嘅 ${editPayWallet.label} 餘額不足（而家 ${formatMoney(available, editPayWallet.currency)}）`,
           'error'
         );
         return;

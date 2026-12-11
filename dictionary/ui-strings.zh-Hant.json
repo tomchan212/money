@@ -1,19 +1,19 @@
 {
   "_meta": {
     "locale": "zh-Hant",
-    "appName": "日本記帳",
+    "appName": "旅行記帳",
     "description": "Web App 全部使用者可見文字目錄（繁體中文／粵語）",
     "sources": ["index.html", "app.js"],
-    "updated": "2026-07-31"
+    "updated": "2026-12-11"
   },
 
   "document": {
-    "pageTitle": "日本記帳 🇯🇵",
-    "appleMobileWebAppTitle": "日本記帳"
+    "pageTitle": "旅行記帳 ✈️",
+    "appleMobileWebAppTitle": "旅行記帳"
   },
 
   "header": {
-    "title": "日本記帳 🇯🇵",
+    "title": "旅行記帳 ✈️",
     "syncStatusInitial": "☁️ 連線試算表中…",
     "syncRefresh": "🔄 同步",
     "preloadAssets": "📦 加載貼圖",
@@ -52,10 +52,13 @@
   "currencies": {
     "JPY": "JPY",
     "HKD": "HKD",
+    "KRW": "KRW",
     "symbolJPY": "¥",
     "symbolHKD": "$",
+    "symbolKRW": "₩",
     "all": "全部幣別",
-    "suica": "Suica"
+    "suica": "Suica",
+    "wowpass": "WOWPASS"
   },
 
   "categories": {
@@ -70,6 +73,7 @@
     "便利店": "便利店",
     "雜項": "雜項",
     "🐧Suica": "🐧Suica",
+    "WOWPASS": "WOWPASS",
     "還錢": "還錢",
     "借錢": "借錢",
     "custom": "自定",
@@ -101,13 +105,17 @@
     "chipPaymentCaption": "點樣俾",
     "paymentCash": "現金",
     "paymentSuica": "Suica",
+    "paymentWowpass": "WOWPASS",
     "labelAmount": "金額",
     "placeholderAmount": "0",
     "submitExpense": "記錄俾錢",
     "defaultCategory": "午餐",
     "suicaTopUpHint": "🐧 Suica 增值：強制 JPY，用現金入錢包（計入現金用咗／扣剩餘）",
     "suicaPayHint": "🐧 用 Suica 俾：扣錢包餘額，唔再扣現金預算",
-    "suicaInsufficient": "Suica 餘額不足（而家 {amount}）"
+    "suicaInsufficient": "Suica 餘額不足（而家 {amount}）",
+    "wowpassTopUpHint": "WOWPASS 增值：強制 KRW，用韓圜現金入錢包（計入現金用咗／扣剩餘）",
+    "wowpassPayHint": "用 WOWPASS 俾：扣錢包餘額，唔再扣現金預算",
+    "wowpassInsufficient": "WOWPASS 餘額不足（而家 {amount}）"
   },
 
   "summary": {
@@ -121,6 +129,11 @@
     "suicaAdjustSubmit": "確認更改",
     "suicaAdjustNoChange": "餘額無變動",
     "suicaInsufficientPerson": "{person} 嘅 Suica 餘額不足（而家 {amount}）",
+    "wowpassWalletTitle": "WOWPASS 錢包",
+    "wowpassBalance": "餘額",
+    "wowpassAdjustTitle": "更改 WOWPASS 餘額",
+    "wowpassAdjustSubmit": "確認更改",
+    "wowpassInsufficientPerson": "{person} 嘅 WOWPASS 餘額不足（而家 {amount}）",
     "helpPayTitle": "邊個幫邊個俾",
     "settlementTitle": "而家邊個欠邊個",
     "btnRepay": "記錄還錢",
@@ -224,6 +237,12 @@
       "exchangeRatePlaceholder": "0.4795",
       "exchangeRateHint": "例如輸入 0.4795，即 1000 日圓 = 47.95 港幣",
       "exchangeRatePreview": "即 1000 日圓 = {hkd} 港幣",
+      "exchangeRateKrwLabel": "匯率（KRW → HKD）",
+      "exchangeRateKrwPlaceholder": "0.0059",
+      "exchangeRateKrwHint": "例如輸入 0.0059，即 1 韓圜 = 0.0059 港幣（₩10,000 ≈ HK$59）",
+      "exchangeRateKrwPreview": "即 ₩10,000 = {hkd} 港幣",
+      "suicaHint": "Suica 初始＝出發前卡上原本有嘅錢。之後日圓現金增值會計入「用咗」JPY（同 WOWPASS 增值計入用咗 KRW 一樣），用 Suica 俾唔重複計。",
+      "wowpassHint": "WOWPASS 初始＝出發前卡上原本有嘅錢。之後韓圜現金增值會計入「用咗」KRW（同 Suica 增值計入用咗 JPY 一樣），用 WOWPASS 俾唔重複計。",
       "remainSectionTitle": "關閉剩餘顯示",
       "remainToggleOn": "{currency} 剩餘：開",
       "remainToggleOff": "{currency} 剩餘：關"
@@ -241,6 +260,8 @@
       "cashTotal": "合共現金用咗 {amount} · {count} 筆",
       "showSuicaTopUp": "顯示Suica增值",
       "showingSuicaTopUp": "顯示緊Suica增值",
+      "showWowpassTopUp": "顯示WOWPASS增值",
+      "showingWowpassTopUp": "顯示緊WOWPASS增值",
       "repaidTotal": "總共還咗 {amount}",
       "borrowedTotal": "借咗 {amount}",
       "empty": "呢個篩選之下未有用咗紀錄",
