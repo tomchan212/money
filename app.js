@@ -216,7 +216,7 @@ const UI_ICONS = {
   suica: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.suica) || 'icons/suica.png',
   wowpass: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.wowpass) || 'icons/wowpass.png',
   tmoney: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.tmoney) || 'icons/tmoney.png',
-  edit: 'icons/edit.png',
+  edit: embeddedSticker('custom', 'icons/edit.png'),
   detail: 'icons/detail.png',
   delete: 'icons/delete.png',
   save: 'icons/save.png',
@@ -1079,13 +1079,13 @@ function isPredefinedCategory(category) {
 function getCategoryEmoji(category) {
   if (CATEGORY_EMOJI[category]) return CATEGORY_EMOJI[category];
   if (String(category).startsWith('餐飲')) return '🍱';
-  return '✏️';
+  return '';
 }
 
 function getCategoryIconSrc(category) {
   if (CATEGORY_ICONS[category]) return CATEGORY_ICONS[category];
   if (String(category).startsWith('餐飲')) return CATEGORY_ICONS['餐飲'];
-  return null;
+  return embeddedSticker('custom', 'icons/edit.png');
 }
 
 function categoryIconHtml(category, size = 'inline', alt) {
@@ -1339,7 +1339,7 @@ function buildTransactionItemHtml(tx) {
         </span>
         ${listRecordPayerHtml(tx)}
         <button type="button" class="btn-edit edit-btn" data-key="${escapeHtml(txKey)}" aria-label="編輯">
-          <span class="btn-edit-icon" aria-hidden="true">✏️</span>
+          ${uiIconHtml('edit', 'btn')}
           <span class="btn-edit-text">編輯</span>
         </button>
       </div>
@@ -7825,8 +7825,6 @@ function focusExpenseAmountKeyboard() {
 
 function setupTabs() {
   $$('.tab-btn').forEach((btn) => {
-    // 設定係彈窗唔係分頁面板，由 setupSettings 處理，唔好 switchTab
-    if (btn.dataset.tab === 'settings') return;
     const openFormKeyboard = () => {
       switchTab(btn.dataset.tab);
       if (btn.dataset.tab === 'form') {
@@ -8880,7 +8878,7 @@ function syncSettingsUi() {
 }
 function setupSettings() {
   loadSettings();
-  $$('#tab-settings-btn, #btn-open-settings').forEach((btn) => {
+  $$('#btn-open-settings').forEach((btn) => {
     btn.addEventListener('click', () => {
       syncSettingsUi();
       openModal($('#settings-modal'));

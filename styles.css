@@ -276,7 +276,7 @@ html.assets-booting body {
   max-width: 500px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   background: #fff;
   border-top: 1px solid #f0e8eb;
   box-shadow: 0 -4px 24px rgba(255, 117, 140, 0.1);
@@ -3995,10 +3995,8 @@ button.wowpass-wallet-card:focus-visible {
   transition: border-color 0.15s, background 0.15s, transform 0.1s, box-shadow 0.15s;
 }
 
-.btn-edit-icon {
-  font-size: 1.1rem;
-  line-height: 1;
-}
+.btn-edit .ui-icon-btn { width: 1.6em; height: 1.6em; min-width: 1.6em; min-height: 1.6em; }
+.settings-top-btn { min-height: 44px; }
 
 .btn-edit-text {
   line-height: 1;

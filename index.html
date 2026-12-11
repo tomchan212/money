@@ -16,11 +16,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261212stickers1">
-  <script src="offlineQueue.js?v=20261212stickers1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261212settingstop1">
+  <script src="offlineQueue.js?v=20261212settingstop1" defer></script>
   <script src="syncManager.js?v=20260809syncfix" defer></script>
-  <script src="embedded-icons.js?v=20261212stickers1" defer></script>
-  <script src="app.js?v=20261212stickers1" defer></script>
+  <script src="embedded-icons.js?v=20261212settingstop1" defer></script>
+  <script src="app.js?v=20261212settingstop1" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -28,6 +28,7 @@
     <div class="sync-bar">
       <button type="button" class="sync-refresh-btn" id="btn-preload-assets" aria-label="加載貼圖 icon 同字體">📦 加載貼圖</button>
       <button type="button" class="sync-status syncing" id="sync-status" aria-label="切換試算表來源"><img class="ui-icon ui-icon-sync" data-embedded-icon="sync" src="icons/sync.png" alt="" aria-hidden="true" decoding="async"> 連線試算表中…</button>
+      <button type="button" class="sync-refresh-btn settings-top-btn" id="btn-open-settings" aria-haspopup="dialog" aria-controls="settings-modal" aria-label="開啟設定"><img class="ui-icon ui-icon-sync" data-embedded-icon="settings" src="icons/settings.png" alt="" aria-hidden="true" decoding="async"> 設定</button>
       <button type="button" class="sync-refresh-btn" id="sync-refresh-btn" aria-label="同步試算表"><img class="ui-icon ui-icon-sync" data-embedded-icon="sync" src="icons/sync.png" alt="" aria-hidden="true" decoding="async"> 同步</button>
     </div>
   </header>
@@ -732,10 +733,6 @@
       <span class="tab-icon"><img class="ui-icon ui-icon-tab" src="icons/theme.png?v=20260730df" alt="" loading="lazy" decoding="async"></span>
       <span>紀錄</span>
     </button>
-    <button type="button" class="tab-btn" id="tab-settings-btn" data-tab="settings" aria-selected="false" aria-haspopup="dialog" aria-controls="settings-modal" aria-label="開啟設定">
-      <span class="tab-icon"><img class="ui-icon ui-icon-tab" data-embedded-icon="settings" src="icons/settings.png" alt="" aria-hidden="true" decoding="async"></span>
-      <span>設定</span>
-    </button>
   </nav>
 
   <!-- Repay Modal -->
@@ -1205,7 +1202,7 @@
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="edit-modal-title">✏️ 編輯消費明細</h3>
+        <h3 id="edit-modal-title"><img class="ui-icon ui-icon-title" data-embedded-icon="custom" src="icons/edit.png" alt="" aria-hidden="true" decoding="async"> 編輯消費明細</h3>
         <button type="button" class="modal-close" data-close-modal aria-label="關閉">&times;</button>
       </div>
       <form id="edit-form">
@@ -1487,7 +1484,7 @@
         <button type="button" class="modal-close" data-close-detail aria-label="關閉">&times;</button>
       </div>
       <div id="detail-modal-body" class="detail-body"></div>
-      <button type="button" class="btn btn-primary btn-block" id="detail-edit-btn">✏️ 編輯此紀錄</button>
+      <button type="button" class="btn btn-primary btn-block" id="detail-edit-btn"><img class="ui-icon ui-icon-btn" data-embedded-icon="custom" src="icons/edit.png" alt="" aria-hidden="true" decoding="async"> 編輯此紀錄</button>
     </div>
   </div>
 
