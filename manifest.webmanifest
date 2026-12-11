@@ -1,0 +1,26 @@
+{
+  "name": "旅行記帳",
+  "short_name": "旅行記帳",
+  "description": "旅行記帳：日圓、港幣、韓圜、Suica、WOWPASS 兩個人分帳",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf7f8",
+  "theme_color": "#ff758c",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

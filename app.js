@@ -8845,3 +8845,22 @@ async function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+// PWA：註冊 service worker，快取 app shell 令離線都開到；
+// 資料 API 唔入快取（見 sw.js），同步行為不變。
+(function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then((registration) => {
+      // 開 app 同返嚟前景嗰陣主動查更新，新版唔使等
+      registration.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          registration.update().catch(() => {});
+        }
+      });
+    }).catch((err) => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+})();
