@@ -1,5 +1,5 @@
 /**
- * 日本記帳 — Google Apps Script 後端（測試 / Tester）
+ * 旅行記帳 — Google Apps Script 後端（測試 / Tester）
  * 對應試算表分頁：Transactions / Budgets / Summary
  *
  * 試算表：
@@ -95,6 +95,7 @@ function getAllData_() {
     transactions: transactions,
     budgets: budgets,
     exchange_rate_jpy_hkd: readExchangeRate_(),
+    exchange_rate_krw_hkd: readExchangeRateKrw_(),
     summary: buildSummary_(transactions, budgets),
     synced_at: new Date().toISOString(),
   };
@@ -201,9 +202,15 @@ var SUICA_PAY_PREFIX_ = '「Suica」';
 var SUICA_CREDIT_PREFIX_ = '「Suica+」';
 var SUICA_ADJUST_NOTE_ = 'Suica 餘額調整';
 
+var WOWPASS_CATEGORY_ = '💳WOWPASS';
+var WOWPASS_PAY_PREFIX_ = '「WOWPASS」';
+var WOWPASS_CREDIT_PREFIX_ = '「WOWPASS+」';
+var WOWPASS_ADJUST_NOTE_ = 'WOWPASS 餘額調整';
+
 function normalizeBudgetCurrency_(currency) {
   var value = String(currency || '').trim();
   if (/^suica$/i.test(value) || value === SUICA_CATEGORY_ || value === '🐧') return 'Suica';
+  if (/^wowpass$/i.test(value) || value === WOWPASS_CATEGORY_ || value === '💳') return 'WOWPASS';
   return value;
 }
 
@@ -245,27 +252,71 @@ function getSuicaWalletOwner_(tx) {
   return tx.payer === 'B' ? 'B' : 'A';
 }
 
+function isWowpassTopUp_(tx) {
+  return String(tx.category || '') === WOWPASS_CATEGORY_;
+}
+
+function isWowpassPayment_(tx) {
+  return String(tx.description || '').indexOf(WOWPASS_PAY_PREFIX_) === 0;
+}
+
+function isWowpassCredit_(tx) {
+  return String(tx.description || '').indexOf(WOWPASS_CREDIT_PREFIX_) === 0;
+}
+
+function stripWowpassMarkers_(description) {
+  var text = String(description || '').trim();
+  if (text.indexOf(WOWPASS_PAY_PREFIX_) === 0) {
+    text = text.slice(WOWPASS_PAY_PREFIX_.length).trim();
+  }
+  if (text.indexOf(WOWPASS_CREDIT_PREFIX_) === 0) {
+    text = text.slice(WOWPASS_CREDIT_PREFIX_.length).trim();
+  }
+  return text;
+}
+
+/** 手動改 WOWPASS 餘額——計入現金用咗；普通 WOWPASS 俾錢唔重複扣預算（同 Suica 一樣，靠前綴＋備註辨認，唔靠分類） */
+function isWowpassBalanceAdjust_(tx) {
+  if (isWowpassCredit_(tx)) return true;
+  if (!isWowpassPayment_(tx)) return false;
+  return stripWowpassMarkers_(tx.description) === WOWPASS_ADJUST_NOTE_;
+}
+
+function getWowpassWalletOwner_(tx) {
+  if (isWowpassTopUp_(tx) || isWowpassCredit_(tx)) {
+    if (tx.split_mode === 'FOR_B') return 'B';
+    if (tx.split_mode === 'FOR_A') return 'A';
+  }
+  return tx.payer === 'B' ? 'B' : 'A';
+}
+
 function buildSummary_(transactions, budgets) {
   var budgetMap = {};
   budgets.forEach(function(b) {
     var person = String(b.person || '').trim();
     var currency = normalizeBudgetCurrency_(b.currency);
+    // RATE/KRW_HKD 行係存 KRW 匯率，唔係任何人嘅預算
+    if (person.toUpperCase() === 'RATE' || currency.toUpperCase() === 'KRW_HKD') return;
     budgetMap[person + '_' + currency] = Number(b.initial_budget) || 0;
   });
 
   var spent = {
-    A: { JPY: 0, HKD: 0 },
-    B: { JPY: 0, HKD: 0 },
+    A: { JPY: 0, HKD: 0, KRW: 0 },
+    B: { JPY: 0, HKD: 0, KRW: 0 },
   };
   var suica = {
     A: { toppedUp: 0, spent: 0 },
     B: { toppedUp: 0, spent: 0 },
   };
-  var net = { JPY: 0, HKD: 0 };
+  var wowpass = {
+    A: { toppedUp: 0, spent: 0 },
+    B: { toppedUp: 0, spent: 0 },
+  };
+  var net = { JPY: 0, HKD: 0, KRW: 0 };
 
   transactions.forEach(function(tx) {
     var cur = tx.currency;
-    if (cur !== 'JPY' && cur !== 'HKD') return;
+    if (cur !== 'JPY' && cur !== 'HKD' && cur !== 'KRW') return;
     net[cur] += tx.net_b_owes_a;
 
     if (isSuicaTopUp_(tx)) {
@@ -297,6 +348,35 @@ function buildSummary_(transactions, budgets) {
       }
       return;
     }
+    if (isWowpassTopUp_(tx)) {
+      if (cur === 'KRW') {
+        wowpass[getWowpassWalletOwner_(tx)].toppedUp += Number(tx.amount) || 0;
+      }
+      // 增值＝現金轉入錢包，計入現金用咗／扣剩餘
+      spent.A[cur] += tx.a_share;
+      spent.B[cur] += tx.b_share;
+      return;
+    }
+    if (isWowpassCredit_(tx)) {
+      if (cur === 'KRW') {
+        wowpass[getWowpassWalletOwner_(tx)].toppedUp += Number(tx.amount) || 0;
+      }
+      // 餘額調整（＋）當已使用
+      spent.A[cur] += tx.a_share;
+      spent.B[cur] += tx.b_share;
+      return;
+    }
+    if (isWowpassPayment_(tx)) {
+      if (cur === 'KRW') {
+        wowpass[getWowpassWalletOwner_(tx)].spent += Number(tx.amount) || 0;
+      }
+      // 普通 WOWPASS 俾錢只扣錢包；餘額調整（−）先計入現金用咗
+      if (isWowpassBalanceAdjust_(tx)) {
+        spent.A[cur] += tx.a_share;
+        spent.B[cur] += tx.b_share;
+      }
+      return;
+    }
 
     spent.A[cur] += tx.a_share;
     spent.B[cur] += tx.b_share;
@@ -304,7 +384,7 @@ function buildSummary_(transactions, budgets) {
 
   var rows = [];
   ['A', 'B'].forEach(function(person) {
-    ['JPY', 'HKD'].forEach(function(currency) {
+    ['JPY', 'HKD', 'KRW'].forEach(function(currency) {
       var initial = budgetMap[person + '_' + currency] || 0;
       var totalSpent = spent[person][currency];
       rows.push({
@@ -326,6 +406,18 @@ function buildSummary_(transactions, budgets) {
       initial_budget: initialSuica,
       total_spent: walletSpent,
       remaining_budget: walletBalance,
+      net_balance: 0,
+    });
+
+    var initialWowpass = budgetMap[person + '_WOWPASS'] || 0;
+    var wowpassSpent = wowpass[person].spent;
+    var wowpassBalance = initialWowpass + wowpass[person].toppedUp - wowpassSpent;
+    rows.push({
+      person: person,
+      currency: 'WOWPASS',
+      initial_budget: initialWowpass,
+      total_spent: wowpassSpent,
+      remaining_budget: wowpassBalance,
       net_balance: 0,
     });
   });
@@ -364,9 +456,22 @@ function readBudgets_() {
       person: String(row[0]).trim(),
       currency: String(row[1]).trim(),
       initial_budget: Number(row[2]) || 0,
-    }));
+    }))
+    // RATE/KRW_HKD 行係存 KRW 匯率（見 readExchangeRateKrw_），唔係預算，唔好俾前端當預算行
+    .filter((b) => !(b.person.toUpperCase() === 'RATE' && b.currency.toUpperCase() === 'KRW_HKD'));
 
-  return budgets.length ? budgets : defaultBudgets_();
+  if (!budgets.length) return defaultBudgets_();
+
+  // 舊表未有 KRW/WOWPASS 行：先俾返預設值（唔寫表、唔使遷移），
+  // 前端儲存預算時經 updateBudget 先會真正寫入嗰幾行
+  defaultBudgets_().forEach((d) => {
+    if (d.currency !== 'KRW' && d.currency !== 'WOWPASS') return;
+    const exists = budgets.some((b) =>
+      b.person === d.person && normalizeBudgetCurrency_(b.currency) === d.currency);
+    if (!exists) budgets.push(d);
+  });
+
+  return budgets;
 }
 
 function readExchangeRate_() {
@@ -387,14 +492,61 @@ function writeExchangeRate_(rate) {
   sheet.getRange('C2').setValue(n);
 }
 
+// KRW→HKD 匯率（直接報價：₩1 = x HKD）。唔可以共用 Budgets!C2（嗰格係 JPY 匯率），
+// 改存喺 Budgets 一行 person='RATE', currency='KRW_HKD', initial_budget=匯率。
+var KRW_HKD_DEFAULT_RATE_ = 0.0059;
+
+function readExchangeRateKrw_() {
+  const sheet = getSheet_(SHEET_BUDGET);
+  const lastRow = sheet.getLastRow();
+  if (lastRow >= 2) {
+    const values = sheet.getRange('A2:C' + lastRow).getValues();
+    for (let i = 0; i < values.length; i++) {
+      if (
+        String(values[i][0] || '').trim().toUpperCase() === 'RATE' &&
+        String(values[i][1] || '').trim().toUpperCase() === 'KRW_HKD'
+      ) {
+        const n = Number(values[i][2]);
+        if (Number.isFinite(n) && n > 0) return String(n);
+        break;
+      }
+    }
+  }
+  return String(KRW_HKD_DEFAULT_RATE_);
+}
+
+function writeExchangeRateKrw_(rate) {
+  const sheet = getSheet_(SHEET_BUDGET);
+  ensureHeaders_(sheet, ['person', 'currency', 'initial_budget']);
+  const n = Number(rate);
+  const rowIndex = findBudgetRow_(sheet, 'RATE', 'KRW_HKD');
+  if (!Number.isFinite(n) || n <= 0) {
+    // 清走自訂匯率，之後 readExchangeRateKrw_ 會俾返預設值（同 JPY 清 C2 嘅做法對應）
+    if (rowIndex > 0) sheet.getRange(rowIndex, 3).clearContent();
+    return;
+  }
+  if (rowIndex > 0) {
+    sheet.getRange(rowIndex, 3).setValue(n);
+  } else if (sheet.getLastRow() < 2) {
+    // 唔好將 RATE 行放喺第 2 行：C2 係 JPY 匯率格，之後寫 JPY 匯率會覆蓋 KRW 匯率
+    sheet.getRange(3, 1, 1, 3).setValues([['RATE', 'KRW_HKD', n]]);
+  } else {
+    sheet.appendRow(['RATE', 'KRW_HKD', n]);
+  }
+}
+
 function defaultBudgets_() {
   return [
     { person: 'A', currency: 'JPY', initial_budget: 150000 },
     { person: 'B', currency: 'JPY', initial_budget: 150000 },
     { person: 'A', currency: 'HKD', initial_budget: 5000 },
     { person: 'B', currency: 'HKD', initial_budget: 5000 },
+    { person: 'A', currency: 'KRW', initial_budget: 1000000 },
+    { person: 'B', currency: 'KRW', initial_budget: 1000000 },
     { person: 'A', currency: 'Suica', initial_budget: 0 },
     { person: 'B', currency: 'Suica', initial_budget: 0 },
+    { person: 'A', currency: 'WOWPASS', initial_budget: 0 },
+    { person: 'B', currency: 'WOWPASS', initial_budget: 0 },
   ];
 }
 
@@ -513,6 +665,19 @@ function updateBudget_(params) {
       { person: 'A', currency: 'Suica', initial_budget: Number(params.A_Suica) || 0 },
       { person: 'B', currency: 'Suica', initial_budget: Number(params.B_Suica) || 0 },
     ];
+    // KRW/WOWPASS 只喺呼叫者有傳先更新，舊版前端唔傳就唔好將新預算清零／重設
+    if (params.A_KRW != null) {
+      budgets.push({ person: 'A', currency: 'KRW', initial_budget: Number(params.A_KRW) || 0 });
+    }
+    if (params.B_KRW != null) {
+      budgets.push({ person: 'B', currency: 'KRW', initial_budget: Number(params.B_KRW) || 0 });
+    }
+    if (params.A_WOWPASS != null) {
+      budgets.push({ person: 'A', currency: 'WOWPASS', initial_budget: Number(params.A_WOWPASS) || 0 });
+    }
+    if (params.B_WOWPASS != null) {
+      budgets.push({ person: 'B', currency: 'WOWPASS', initial_budget: Number(params.B_WOWPASS) || 0 });
+    }
   }
 
   const budgetSheet = getSheet_(SHEET_BUDGET);
@@ -531,6 +696,9 @@ function updateBudget_(params) {
 
   if (params.exchange_rate_jpy_hkd != null) {
     writeExchangeRate_(params.exchange_rate_jpy_hkd);
+  }
+  if (params.exchange_rate_krw_hkd != null) {
+    writeExchangeRateKrw_(params.exchange_rate_krw_hkd);
   }
 
   return getAllData_();
@@ -573,7 +741,7 @@ function normalizeTxInput_(params) {
   };
 
   if (tx.amount <= 0) throw new Error('金額必須大於 0');
-  if (!['JPY', 'HKD'].includes(tx.currency)) throw new Error('幣別不正確');
+  if (!['JPY', 'HKD', 'KRW'].includes(tx.currency)) throw new Error('幣別不正確');
   if (!['A', 'B'].includes(tx.payer)) throw new Error('付款人不正確');
 
   return tx;
