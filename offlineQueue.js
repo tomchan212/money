@@ -46,24 +46,46 @@ const OfflineQueue = (function () {
     });
   }
 
+  let storageListenerBound = false;
+
   function init(key) {
     endpointKey = key || 'production';
+    load();
+    // 多分頁：另一分頁改咗佇列即刻同步返嚟，唔好用舊記憶覆寫人哋啲操作
+    if (!storageListenerBound && typeof window !== 'undefined') {
+      storageListenerBound = true;
+      window.addEventListener('storage', (e) => {
+        if (e.key !== storageKey()) return;
+        load();
+        listeners.forEach((fn) => {
+          try { fn(queue.length); } catch (_) {}
+        });
+      });
+    }
+  }
+
+  // 每次讀寫前由 localStorage 重新載入：多分頁各自嘅記憶唔會互相覆寫
+  function reload() {
     load();
   }
 
   function size() {
+    reload();
     return queue.length;
   }
 
   function getAll() {
+    reload();
     return queue.slice();
   }
 
   function peek() {
+    reload();
     return queue[0] || null;
   }
 
   function dequeue(id) {
+    reload();
     if (queue.length === 0) return;
     if (id) {
       const idx = queue.findIndex((q) => q.id === id);
@@ -76,6 +98,7 @@ const OfflineQueue = (function () {
   }
 
   function updateHead(op) {
+    reload();
     const idx = op?.id ? queue.findIndex((q) => q.id === op.id) : 0;
     if (idx < 0 || queue.length === 0) return;
     queue[idx] = op;
@@ -90,6 +113,7 @@ const OfflineQueue = (function () {
    * @returns {object|null} enqueued op, coalesced marker, or null
    */
   function enqueue(rawOp) {
+    reload();
     const op = {
       id: generateId(),
       clientId: rawOp.clientId || rawOp.payload?.clientId || generateId(),

@@ -7406,3 +7406,29 @@ body.submit-loading-open {
 .big-selector-circle .ui-icon-currency { width: 3.4rem; height: 3.4rem; }
 .big-selector-emoji { font-size: 2.6rem; line-height: 1; }
 .big-selector-label { font-weight: 700; font-size: 0.95rem; text-align: center; }
+
+/* 撳掣最少 44px（Apple HIG）：細掣／chip／輸入框都拉夠高，唔使篤唔中 */
+button,
+select,
+textarea,
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+[role="button"],
+[role="option"],
+label.split-option,
+.filter-quick-chip,
+.expense-cycle-chip,
+.category-picker-card,
+.person-spend-btn,
+.tx-location-link {
+  min-height: 44px;
+}
+button,
+[role="button"],
+.filter-quick-chip,
+.expense-cycle-chip {
+  min-width: 44px;
+}
+.tx-location-link {
+  display: inline-flex;
+  align-items: center;
+}

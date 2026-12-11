@@ -27,6 +27,7 @@ const EXCHANGE_RATE_STORAGE_KEY = 'money-exchange-rate-jpy-hkd';
 const EXCHANGE_RATE_KRW_STORAGE_KEY = 'money-exchange-rate-krw-hkd';
 const CURRENCY_VIEW_STORAGE_KEY = 'money-currency-view';
 const ASSETS_PRELOADED_STORAGE_KEY = 'money-assets-preloaded';
+const SYNCED_SNAPSHOT_STORAGE_PREFIX = 'money-synced-snapshot:';
 const ASSETS_PRELOAD_VERSION = '20261211krw';
 const APP_FONT_FAMILY = 'Canva Handwriting Style TC';
 const APP_FONT_URL = 'fonts/CanvaHandwritingStyleTC.woff2';
@@ -805,6 +806,17 @@ function formatNumber(n, currency = 'JPY') {
 
 function formatMoney(amount, currency) {
   return `${getCurrencySymbol(currency)}${formatNumber(amount, currency)}`;
+}
+
+/** PDF 用精確金額：一人一半嘅 .5 唔四捨五入，明細加埋同合共對得返。 */
+function formatMoneyExact(amount, currency) {
+  const num = Number(amount) || 0;
+  const maxFrac = currency === 'HKD' ? 3 : 2;
+  const text = num.toLocaleString('zh-Hant', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: maxFrac,
+  });
+  return `${getCurrencySymbol(currency)}${text}`;
 }
 
 /** JPY uses whole yen; HKD can be .5 from 一人一半. */
@@ -3000,6 +3012,17 @@ function updateSyncStatus(state, syncedAt) {
     state = 'pending';
   }
 
+  if (state === 'cached') {
+    const cachedTime = lastSyncedAt
+      ? new Date(lastSyncedAt).toLocaleString('zh-Hant', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+      : '';
+    el.textContent = `📦 離線快照${cachedTime ? `（上次同步 ${cachedTime}）` : ''}${pending > 0 ? ` · ${pending} 筆待同步` : ''}${sheetHint}`;
+    el.className = 'sync-status offline';
+    el.disabled = false;
+    if (refreshBtn) refreshBtn.disabled = isRefreshBlocked();
+    return;
+  }
+
   if (state === 'offline') {
     el.textContent = `📴 已離線（${pending} 筆待同步）${sheetHint}`;
     el.className = 'sync-status offline';
@@ -3200,16 +3223,22 @@ async function switchApiEndpoint(targetKey) {
   budgets = structuredClone(DEFAULT_BUDGETS);
   summary = null;
   lastSyncedAt = null;
-  renderAll();
-  updateSyncStatus('syncing');
+  const restoredSnapshot = restoreSyncedSnapshot();
+  if (!restoredSnapshot) {
+    renderAll();
+    updateSyncStatus('syncing');
+  }
 
   try {
     await fetchAllData();
     SyncManager.scheduleSync();
   } catch (err) {
     if (OfflineQueue.size() > 0) {
-      reapplyPendingFromQueue();
+      if (!restoredSnapshot) reapplyPendingFromQueue();
       updateSyncStatusFromQueue();
+    } else if (restoredSnapshot) {
+      updateSyncStatus('cached');
+      showToast('連唔到試算表，顯示上次同步快照', 'info');
     } else {
       showToast(formatApiError(err), 'error');
     }
@@ -3356,7 +3385,60 @@ async function apiRequest(payload = {}, attempt = 0) {
   return data;
 }
 
-function applyServerData(data, applySeq) {
+function syncedSnapshotKey() {
+  return SYNCED_SNAPSHOT_STORAGE_PREFIX + apiEndpointKey;
+}
+
+/** 保存最後一次成功同步嘅伺服器資料，離線重開都睇到（唔係即時資料）。 */
+function saveSyncedSnapshot(data) {
+  try {
+    localStorage.setItem(syncedSnapshotKey(), JSON.stringify({
+      savedAt: new Date().toISOString(),
+      data: {
+        status: data.status,
+        source: data.source,
+        transactions: data.transactions || [],
+        budgets: data.budgets || [],
+        summary: data.summary || null,
+        exchange_rate_jpy_hkd: data.exchange_rate_jpy_hkd ?? '',
+        exchange_rate_krw_hkd: data.exchange_rate_krw_hkd ?? '',
+        synced_at: data.synced_at || new Date().toISOString(),
+      },
+    }));
+  } catch (_) {
+    // 超出 localStorage 配額就放棄快照，唔好影響同步本身
+    try { localStorage.removeItem(syncedSnapshotKey()); } catch (_) {}
+  }
+}
+
+function loadSyncedSnapshot() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(syncedSnapshotKey()) || 'null');
+    if (!parsed || !parsed.data || parsed.data.status !== 'SUCCESS') return null;
+    if (parsed.data.source && parsed.data.source !== apiEndpointKey) return null;
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** 離線重開：先顯示上次同步快照，再疊加未同步佇列。回傳有冇快照。 */
+function restoreSyncedSnapshot() {
+  const snapshot = loadSyncedSnapshot();
+  if (!snapshot) return false;
+  try {
+    if (!applyServerData(snapshot.data, null, { fromSnapshot: true })) return false;
+    if (typeof OfflineQueue !== 'undefined' && OfflineQueue.size() > 0) {
+      reapplyPendingFromQueue();
+    }
+    updateSyncStatus('cached');
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function applyServerData(data, applySeq, options = {}) {
   if (data.status !== 'SUCCESS') throw new Error('API 回傳失敗');
   if (applySeq != null && applySeq < lastAppliedServerSeq) return false;
 
@@ -3377,17 +3459,17 @@ function applyServerData(data, applySeq) {
     });
   }
 
-  if (data.exchange_rate_jpy_hkd != null && data.exchange_rate_jpy_hkd !== '') {
-    const rate = sanitizeRateInputValue(String(data.exchange_rate_jpy_hkd));
-    if (rate !== '') saveExchangeRatePref(rate);
+  // 伺服器匯率係權威：回傳空值即已清除，本機都要清，唔好令舊匯率復活
+  if (data.exchange_rate_jpy_hkd != null) {
+    saveExchangeRatePref(sanitizeRateInputValue(String(data.exchange_rate_jpy_hkd)));
   }
-  if (data.exchange_rate_krw_hkd != null && data.exchange_rate_krw_hkd !== '') {
-    const rate = sanitizeRateInputValue(String(data.exchange_rate_krw_hkd));
-    if (rate !== '') saveExchangeRateKrwPref(rate);
+  if (data.exchange_rate_krw_hkd != null) {
+    saveExchangeRateKrwPref(sanitizeRateInputValue(String(data.exchange_rate_krw_hkd)));
   }
 
   summary = buildLocalSummary();
   lastSyncedAt = data.synced_at || new Date().toISOString();
+  if (!options.fromSnapshot) saveSyncedSnapshot(data);
   renderAll();
   return true;
 }
@@ -3656,8 +3738,9 @@ async function syncBudgets(payload) {
     B_Suica: b.B.Suica || 0,
     A_WOWPASS: b.A.WOWPASS || 0,
     B_WOWPASS: b.B.WOWPASS || 0,
-    exchange_rate_jpy_hkd: rate,
-    exchange_rate_krw_hkd: krwRate,
+    // 清除匯率要送 '0'：apiRequest 會丟棄空字串，後端收到 0 先會清走舊匯率
+    exchange_rate_jpy_hkd: rate === '' ? '0' : rate,
+    exchange_rate_krw_hkd: krwRate === '' ? '0' : krwRate,
   });
 }
 
@@ -5343,22 +5426,22 @@ function buildReportDonutSvg(slices, total, currency) {
     ${paths}
     <circle cx="${cx}" cy="${cy}" r="46" fill="#fff"></circle>
     <text x="${cx}" y="${cy - 4}" text-anchor="middle" class="donut-label">合共</text>
-    <text x="${cx}" y="${cy + 14}" text-anchor="middle" class="donut-value">${escapeHtml(formatMoney(total, currency))}</text>
+    <text x="${cx}" y="${cy + 14}" text-anchor="middle" class="donut-value">${escapeHtml(formatMoneyExact(total, currency))}</text>
   </svg>`;
 }
 
 function buildReportHBarRows(items, currency, { showPctOfTotal = true } = {}) {
   const max = Math.max(...items.map((item) => Math.abs(item.amount)), 1);
-  const sum = items.reduce((s, item) => s + Math.max(0, item.amount), 0) || 1;
+  const sum = items.reduce((s, item) => s + item.amount, 0);
   return items
     .map((item) => {
       const width = Math.max(2, Math.round((Math.abs(item.amount) / max) * 100));
-      const pct = showPctOfTotal ? formatChartPct((Math.abs(item.amount) / sum) * 100) : '';
+      const pct = showPctOfTotal && sum > 0 ? formatChartPct((item.amount / sum) * 100) : '';
       const color = item.color || '#6b8cae';
       return `<div class="hbar-row">
         <div class="hbar-label">${escapeHtml(item.label)}</div>
         <div class="hbar-track"><span class="hbar-fill" style="width:${width}%;background:${escapeHtml(color)}"></span></div>
-        <div class="hbar-meta">${pct ? `<span>${escapeHtml(pct)}</span>` : ''}<strong>${escapeHtml(formatMoney(item.amount, currency))}</strong></div>
+        <div class="hbar-meta">${pct ? `<span>${escapeHtml(pct)}</span>` : ''}<strong>${escapeHtml(formatMoneyExact(item.amount, currency))}</strong></div>
       </div>`;
     })
     .join('');
@@ -5392,7 +5475,7 @@ function buildReportDailyBarSvg(dayGroups, person, currency) {
       const showLabel = n <= 18 || i % Math.ceil(n / 12) === 0 || i === n - 1;
       return `<g>
         <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="#6b8cae">
-          <title>${escapeHtml(p.fullLabel)} · ${escapeHtml(formatMoney(p.amount, currency))} · ${p.count} 筆</title>
+          <title>${escapeHtml(p.fullLabel)} · ${escapeHtml(formatMoneyExact(p.amount, currency))} · ${p.count} 筆</title>
         </rect>
         ${
           showLabel
@@ -5409,15 +5492,15 @@ function buildReportDailyBarSvg(dayGroups, person, currency) {
 }
 
 function buildReportBudgetMeterHtml(budget, used, remaining, currency) {
-  const safeBudget = Math.max(Math.abs(budget), Math.abs(used), 1);
-  const usedPct = Math.min(100, Math.round((Math.abs(used) / safeBudget) * 100));
+  const hasBudget = budget > 0;
+  const usedPct = hasBudget ? Math.round((used / budget) * 100) : null;
   const over = remaining < 0;
   return `<div class="meter">
-    <div class="meter-head"><span>預算使用</span><strong>${usedPct}%</strong></div>
-    <div class="meter-track"><span class="meter-fill${over ? ' is-over' : ''}" style="width:${Math.min(100, usedPct)}%"></span></div>
+    <div class="meter-head"><span>預算使用（現金）</span><strong>${usedPct == null ? '未設預算' : `${usedPct}%`}</strong></div>
+    <div class="meter-track"><span class="meter-fill${over ? ' is-over' : ''}" style="width:${usedPct == null ? 0 : Math.max(0, Math.min(100, usedPct))}%"></span></div>
     <div class="meter-foot">
-      <span>用咗 ${escapeHtml(formatMoney(used, currency))}</span>
-      <span>剩餘 ${escapeHtml(formatMoney(remaining, currency))}</span>
+      <span>用咗 ${escapeHtml(formatMoneyExact(used, currency))}</span>
+      <span>剩餘 ${escapeHtml(formatMoneyExact(remaining, currency))}</span>
     </div>
   </div>`;
 }
@@ -5432,12 +5515,16 @@ function buildPersonSpendReportHtml() {
   const parts = buildPersonSpendBreakdown(rows, person, currency);
   const modeLabel = personSpendView.showSuicaTopUp ? '增值＝用咗' : '增值＝轉移';
   const reportWalletLabel = walletLabelForCurrency(currency);
-  const modeHint = personSpendView.showSuicaTopUp
+  const modeHint = (personSpendView.showSuicaTopUp
     ? `增值計入用咗；${reportWalletLabel} 俾錢同餘額調整唔計；唔計還錢／借錢。`
-    : `增值當轉移唔計；${reportWalletLabel} 俾錢同餘額調整計入用咗；唔計還錢／借錢。`;
+    : `增值當轉移唔計；${reportWalletLabel} 俾錢同餘額調整計入用咗；唔計還錢／借錢。`)
+    + '「剩餘」＝預算 − 現金用咗（含增值＋餘額調整，錢包俾錢唔重複扣），同報告合共計法唔同，唔好直接相減。金額顯示精確份額（一人一半 .5 唔四捨五入），明細加埋同合共對得返。';
   const personLabel = personName(person);
   const budget = Number(budgets?.[person]?.[currency]) || 0;
-  const remaining = budget - total;
+  // 剩餘跟總覽一致：預算 − 現金用咗（含增值＋餘額調整，錢包俾錢唔重複扣），
+  // 唔係預算 − 呢份報告合共（報告合共跟增值模式，計法唔同）
+  const cashUsed = calcSummary().spent[person]?.[currency] || 0;
+  const remaining = budget - cashUsed;
   const generatedText = new Date().toLocaleString('zh-Hant', {
     year: 'numeric',
     month: '2-digit',
@@ -5448,7 +5535,7 @@ function buildPersonSpendReportHtml() {
   });
   const rateText =
     currency === 'JPY' && exchangeRateJpyHkd
-      ? `匯率 1 JPY ≈ ${escapeHtml(String(Number(exchangeRateJpyHkd) / 10))} HKD`
+      ? `匯率 1 JPY ≈ ${escapeHtml(String(Number((Number(exchangeRateJpyHkd) / 10).toFixed(8))))} HKD`
       : currency === 'KRW' && exchangeRateKrwHkd
         ? `匯率 1 KRW ≈ ${escapeHtml(String(exchangeRateKrwHkd))} HKD`
         : '';
@@ -5471,7 +5558,7 @@ function buildPersonSpendReportHtml() {
   );
   const partBars = buildReportHBarRows(partItems, currency);
   const dailySvg = buildReportDailyBarSvg(dayGroups, person, currency);
-  const budgetMeter = buildReportBudgetMeterHtml(budget, total, remaining, currency);
+  const budgetMeter = buildReportBudgetMeterHtml(budget, cashUsed, remaining, currency);
 
   let walletHtml = '';
   const reportWallet = walletByCurrency(currency);
@@ -5481,10 +5568,10 @@ function buildPersonSpendReportHtml() {
       <div class="panel">
         <h3>${reportWallet.label} 錢包</h3>
         <div class="mini-kpis">
-          <div><span>原有</span><strong>${escapeHtml(formatMoney(wallet.initial, currency))}</strong></div>
-          <div><span>增值</span><strong>${escapeHtml(formatMoney(wallet.toppedUp, currency))}</strong></div>
-          <div><span>已俾</span><strong>${escapeHtml(formatMoney(wallet.spent, currency))}</strong></div>
-          <div><span>餘額</span><strong>${escapeHtml(formatMoney(wallet.balance, currency))}</strong></div>
+          <div><span>原有</span><strong>${escapeHtml(formatMoneyExact(wallet.initial, currency))}</strong></div>
+          <div><span>增值</span><strong>${escapeHtml(formatMoneyExact(wallet.toppedUp, currency))}</strong></div>
+          <div><span>已俾</span><strong>${escapeHtml(formatMoneyExact(wallet.spent, currency))}</strong></div>
+          <div><span>餘額</span><strong>${escapeHtml(formatMoneyExact(wallet.balance, currency))}</strong></div>
         </div>
       </div>`;
   }
@@ -5495,7 +5582,7 @@ function buildPersonSpendReportHtml() {
         <td><span class="swatch" style="background:${escapeHtml(item.color)}"></span>${escapeHtml(item.label)}</td>
         <td class="num">${item.count}</td>
         <td class="num">${escapeHtml(formatChartPct(item.pct))}</td>
-        <td class="num">${escapeHtml(formatMoney(item.amount, currency))}</td>
+        <td class="num">${escapeHtml(formatMoneyExact(item.amount, currency))}</td>
       </tr>`
     )
     .join('');
@@ -5516,8 +5603,8 @@ function buildPersonSpendReportHtml() {
         <td>${escapeHtml(personSpendSplitReportLabel(tx, person))}</td>
         <td>${escapeHtml(personSpendPaymentMethodLabel(tx))}</td>
         <td>${escapeHtml(personName(tx.payer))}</td>
-        <td class="num nowrap">${escapeHtml(formatMoney(full, currency))}</td>
-        <td class="num nowrap strong">${escapeHtml(formatMoney(share, currency))}</td>
+        <td class="num nowrap">${escapeHtml(formatMoneyExact(full, currency))}</td>
+        <td class="num nowrap strong">${escapeHtml(formatMoneyExact(share, currency))}</td>
         <td>${escapeHtml(location || '—')}</td>
       </tr>`;
     })
@@ -5734,15 +5821,15 @@ function buildPersonSpendReportHtml() {
     </div>
     <div class="cover-total">
       <div class="label">合共用咗</div>
-      <div class="value">${escapeHtml(formatMoney(total, currency))}</div>
+      <div class="value">${escapeHtml(formatMoneyExact(total, currency))}</div>
       <div class="cover-meta">${rows.length} 筆</div>
     </div>
   </header>
 
   <div class="kpis">
-    <div><span>預算</span><strong>${escapeHtml(formatMoney(budget, currency))}</strong></div>
-    <div><span>用咗</span><strong>${escapeHtml(formatMoney(total, currency))}</strong></div>
-    <div><span>剩餘</span><strong>${escapeHtml(formatMoney(remaining, currency))}</strong></div>
+    <div><span>預算</span><strong>${escapeHtml(formatMoneyExact(budget, currency))}</strong></div>
+    <div><span>用咗</span><strong>${escapeHtml(formatMoneyExact(total, currency))}</strong></div>
+    <div><span>剩餘</span><strong>${escapeHtml(formatMoneyExact(remaining, currency))}</strong></div>
     <div><span>筆數</span><strong>${rows.length}</strong></div>
   </div>
 
@@ -5771,7 +5858,7 @@ function buildPersonSpendReportHtml() {
           <thead><tr><th>分類</th><th class="num">筆</th><th class="num">占比</th><th class="num">金額</th></tr></thead>
           <tbody>
             ${categoryLegend || '<tr><td colspan="4">未有資料</td></tr>'}
-            <tr><th>合共</th><th class="num">${rows.length}</th><th class="num">100%</th><th class="num">${escapeHtml(formatMoney(total, currency))}</th></tr>
+            <tr><th>合共</th><th class="num">${rows.length}</th><th class="num">${total > 0 ? '100%' : '—'}</th><th class="num">${escapeHtml(formatMoneyExact(total, currency))}</th></tr>
           </tbody>
         </table>
       </div>
@@ -6124,6 +6211,7 @@ function polarToCartesian(cx, cy, r, angleDeg) {
 }
 
 function formatChartPct(pct) {
+  if (pct < 0) return `-${formatChartPct(-pct)}`;
   if (pct >= 10) return `${Math.round(pct)}%`;
   if (pct >= 1) return `${pct.toFixed(1)}%`;
   if (pct > 0) return '<1%';
@@ -8433,6 +8521,28 @@ function setupEventListeners() {
       description = encodeWalletCreditDescription(existingWallet, description || existingWallet.adjustNote);
     }
 
+    // 編輯還錢唔可以加到超過欠款（原本已超還嘅舊紀錄改備註／日期唔受阻）
+    if (splitMode === 'REPAY' && isRepayTransaction(existing)) {
+      const increased = amount > (Number(existing.amount) || 0) + moneyEpsilon(currency);
+      const changedTerms = currency !== existing.currency || payer !== (existing.payer === 'B' ? 'B' : 'A');
+      if (increased || changedTerms) {
+        const netExcludingSelf = transactions
+          .filter((t) => t.currency === currency && getTxKey(t) !== getTxKey(existing))
+          .reduce((sum, t) => sum + (Number(t.net_b_owes_a) || 0), 0);
+        const maxRepay = payer === 'B' ? netExcludingSelf : -netExcludingSelf;
+        if (amount > maxRepay + moneyEpsilon(currency)) {
+          endMutation();
+          showToast(
+            maxRepay > moneyEpsilon(currency)
+              ? `還錢金額唔可以超過欠款 ${formatMoneyExact(maxRepay, currency)}`
+              : '呢個幣別已經冇欠款，唔可以再加還錢金額',
+            'error'
+          );
+          return;
+        }
+      }
+    }
+
     if (editPayWallet) {
       const wallet = calcWallet(editPayWallet, payer);
       const previousWalletAmount =
@@ -8764,7 +8874,7 @@ function setupSettings() {
   });
   $('#settings-clear-cache')?.addEventListener('click', () => {
     if (!window.confirm('清除呢部電話嘅顯示快取？試算表資料同未同步紀錄唔會受影響。')) return;
-    [ASSETS_PRELOADED_STORAGE_KEY, CURRENCY_VIEW_STORAGE_KEY, REMAIN_DISPLAY_STORAGE_KEY].forEach((k) => {
+    [ASSETS_PRELOADED_STORAGE_KEY, CURRENCY_VIEW_STORAGE_KEY, REMAIN_DISPLAY_STORAGE_KEY, SYNCED_SNAPSHOT_STORAGE_PREFIX + 'production', SYNCED_SNAPSHOT_STORAGE_PREFIX + 'tester'].forEach((k) => {
       try { localStorage.removeItem(k); } catch (_) {}
     });
     syncSettingsUi();
@@ -8911,14 +9021,20 @@ async function init() {
     },
   });
 
+  // 離線重開：先顯示上次同步快照（疊加未同步佇列），唔好一片空白
+  const restoredSnapshot = restoreSyncedSnapshot();
+
   try {
     await fetchAllData();
     SyncManager.scheduleSync();
   } catch (err) {
     console.error('fetchAllData failed:', err);
     if (OfflineQueue.size() > 0) {
-      reapplyPendingFromQueue();
+      if (!restoredSnapshot) reapplyPendingFromQueue();
       updateSyncStatusFromQueue();
+    } else if (restoredSnapshot) {
+      updateSyncStatus('cached');
+      showToast('連唔到試算表，顯示上次同步快照', 'info');
     } else {
       showToast(formatApiError(err), 'error');
     }
