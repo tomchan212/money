@@ -7624,6 +7624,8 @@ function focusExpenseAmountKeyboard() {
 
 function setupTabs() {
   $$('.tab-btn').forEach((btn) => {
+    // 設定係彈窗唔係分頁面板，由 setupSettings 處理，唔好 switchTab
+    if (btn.dataset.tab === 'settings') return;
     const openFormKeyboard = () => {
       switchTab(btn.dataset.tab);
       if (btn.dataset.tab === 'form') {
@@ -8637,9 +8639,11 @@ function syncSettingsUi() {
 }
 function setupSettings() {
   loadSettings();
-  $('#btn-open-settings')?.addEventListener('click', () => {
-    syncSettingsUi();
-    openModal($('#settings-modal'));
+  $$('#tab-settings-btn, #btn-open-settings').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      syncSettingsUi();
+      openModal($('#settings-modal'));
+    });
   });
   $$('#settings-modal .settings-options button').forEach((btn) => {
     btn.addEventListener('click', () => {

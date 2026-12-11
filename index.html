@@ -11,11 +11,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211ptr1">
+  <link rel="stylesheet" href="styles.css?v=20261211nav1">
   <script src="offlineQueue.js?v=20260730oq2" defer></script>
   <script src="syncManager.js?v=20260809syncfix" defer></script>
   <script src="embedded-icons.js?v=20261211fix1" defer></script>
-  <script src="app.js?v=20261211ptr1" defer></script>
+  <script src="app.js?v=20261211nav1" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -24,7 +24,6 @@
       <button type="button" class="sync-refresh-btn" id="btn-preload-assets" aria-label="加載貼圖 icon 同字體">📦 加載貼圖</button>
       <button type="button" class="sync-status syncing" id="sync-status" aria-label="切換試算表來源">☁️ 連線試算表中…</button>
       <button type="button" class="sync-refresh-btn" id="sync-refresh-btn" aria-label="同步試算表">🔄 同步</button>
-      <button type="button" class="sync-refresh-btn" id="btn-open-settings" aria-label="開啟設定">⚙️ 設定</button>
     </div>
   </header>
 
@@ -741,6 +740,10 @@
     <button type="button" class="tab-btn" data-tab="list" role="tab" aria-selected="false" aria-controls="tab-list">
       <span class="tab-icon"><img class="ui-icon ui-icon-tab" src="icons/theme.png?v=20260730df" alt="" loading="lazy" decoding="async"></span>
       <span>紀錄</span>
+    </button>
+    <button type="button" class="tab-btn" id="tab-settings-btn" data-tab="settings" aria-selected="false" aria-haspopup="dialog" aria-controls="settings-modal" aria-label="開啟設定">
+      <span class="tab-icon tab-icon-gear" aria-hidden="true">⚙️</span>
+      <span>設定</span>
     </button>
   </nav>
 

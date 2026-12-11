@@ -352,7 +352,7 @@ html.theme-cyberpunk .asset-preload-percent {
   max-width: 500px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
   background: #fff;
   border-top: 1px solid #f0e8eb;
   box-shadow: 0 -4px 24px rgba(255, 117, 140, 0.1);
@@ -393,6 +393,16 @@ html.theme-cyberpunk .asset-preload-percent {
 
 .tab-btn.active .tab-icon {
   transform: scale(1.08);
+}
+
+/* 設定分頁：齒輪 emoji 扮貼圖高度，同其他三格圖示對齊 */
+.tab-btn .tab-icon-gear {
+  font-size: 1.85rem;
+  filter: drop-shadow(0 2px 3px rgba(255, 117, 140, 0.35));
+}
+
+html.theme-cyberpunk .tab-btn .tab-icon-gear {
+  filter: drop-shadow(0 0 6px rgba(0, 246, 255, 0.55));
 }
 
 .category-icon {
