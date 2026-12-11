@@ -37,5 +37,5 @@
 
 ## 注意
 
-- GitHub repo `tomchan212/money` 而家未授權俾 Muse 寫入（push 回 403），所以改動未推上 main。要推返上 repo，去 https://github.com/apps/meta-muse-ai/installations/new 將 money repo 加入安裝，或者人手將上面啲檔案 commit 上 GitHub。
+- 改動已推上 GitHub repo `tomchan212/money` main（後端＋前端＋字典＋本清單）。三張新圖示（`icons/krw.png`、`icons/wowpass.png`、`icons/tmoney.png`）係二進制 PNG，推唔上 GitHub，要人手上傳到部署位置同 repo。推上 GitHub 唔等於部署：live app 同 Apps Script 仍要照上面步驟人手處理。
 - 圖示係跟返現有 `icons/jpy.png` 嘅做法用檔案引用，所以三張新圖一定要一齊上傳，唔好漏。
