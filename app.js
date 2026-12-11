@@ -8682,6 +8682,92 @@ function setupSettings() {
 }
 
 
+
+// ===== Pull to refresh（下拉重新加載成頁） =====
+function setupPullToRefresh() {
+  const indicator = document.getElementById('pull-refresh');
+  if (!indicator || !('ontouchstart' in window)) return;
+  const textEl = indicator.querySelector('.pull-refresh-text');
+  const THRESHOLD = 70;
+  const MAX_PULL = 110;
+  let startX = 0;
+  let startY = 0;
+  let pull = 0;
+  let tracking = false;
+  let pulling = false;
+  let reloading = false;
+
+  function blocked(target) {
+    if (document.querySelector('.modal:not(.hidden)')) return true;
+    if (target && target.closest && target.closest('input, select, textarea, [contenteditable]')) return true;
+    return false;
+  }
+  function render() {
+    const y = Math.min(pull, MAX_PULL);
+    indicator.style.transform = `translate(-50%, ${y - 64}px)`;
+    indicator.classList.toggle('visible', pull > 4);
+    indicator.classList.toggle('ready', pull >= THRESHOLD && !reloading);
+    if (textEl && !reloading) {
+      textEl.textContent = pull >= THRESHOLD ? '放手重新加載' : '下拉重新加載';
+    }
+  }
+  function reset() {
+    pull = 0;
+    tracking = false;
+    pulling = false;
+    indicator.style.transition = 'transform 0.25s ease, opacity 0.25s ease';
+    render();
+    setTimeout(() => { indicator.style.transition = ''; }, 260);
+  }
+
+  document.addEventListener('touchstart', (e) => {
+    if (reloading || e.touches.length !== 1) return;
+    if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) return;
+    if (blocked(e.target)) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    pull = 0;
+    tracking = true;
+    pulling = false;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!tracking || reloading || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    if (!pulling) {
+      if (dy <= 6) return;
+      if (Math.abs(dx) > dy) { tracking = false; return; } // 橫向滑動唔搶
+      if ((window.scrollY || document.documentElement.scrollTop || 0) > 0) { tracking = false; return; }
+      pulling = true;
+    }
+    if (dy <= 0) { pull = 0; render(); return; }
+    pull = dy * 0.5; // 阻力，拉得越遠越實
+    if (e.cancelable) e.preventDefault();
+    render();
+  }, { passive: false });
+
+  function finish() {
+    if (!tracking) return;
+    if (pulling && pull >= THRESHOLD && !reloading) {
+      reloading = true;
+      indicator.classList.add('loading', 'visible');
+      indicator.classList.remove('ready');
+      if (textEl) textEl.textContent = '加載中…';
+      pull = THRESHOLD;
+      indicator.style.transition = 'transform 0.2s ease';
+      render();
+      // 成頁重新加載：拎最新資料同最新版檔案；設定同離線佇列喺 localStorage，唔會唔見
+      setTimeout(() => window.location.reload(), 350);
+      return;
+    }
+    reset();
+  }
+  document.addEventListener('touchend', finish, { passive: true });
+  document.addEventListener('touchcancel', () => { if (!reloading) reset(); }, { passive: true });
+}
+
+
 async function init() {
   // Stickers may preload beside sync; the full font waits until after the first
   // spreadsheet fetch so a ~12MB download cannot stall sync on mobile.
@@ -8707,6 +8793,7 @@ async function init() {
   applySettingsToExpenseForm();
   setupIconTapFeedback();
   setupModalSwipeDownClose();
+  setupPullToRefresh();
 
   OfflineQueue.init(apiEndpointKey);
   SyncManager.init({

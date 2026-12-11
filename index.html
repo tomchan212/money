@@ -11,11 +11,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211settings1">
+  <link rel="stylesheet" href="styles.css?v=20261211ptr1">
   <script src="offlineQueue.js?v=20260730oq2" defer></script>
   <script src="syncManager.js?v=20260809syncfix" defer></script>
   <script src="embedded-icons.js?v=20261211fix1" defer></script>
-  <script src="app.js?v=20261211settings1" defer></script>
+  <script src="app.js?v=20261211ptr1" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -27,6 +27,11 @@
       <button type="button" class="sync-refresh-btn" id="btn-open-settings" aria-label="開啟設定">⚙️ 設定</button>
     </div>
   </header>
+
+  <div id="pull-refresh" class="pull-refresh" aria-hidden="true">
+    <span class="pull-refresh-icon">🔄</span>
+    <span class="pull-refresh-text">下拉重新加載</span>
+  </div>
 
   <!-- Overlays must stay outside .app-container so cyberpunk stacking works -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>

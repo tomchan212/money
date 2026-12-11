@@ -115,6 +115,7 @@ body {
   color: var(--text-dark);
   line-height: 1.5;
   min-height: 100vh;
+  overscroll-behavior-y: contain;
   padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   transition: background 0.25s ease, color 0.25s ease;
 }
@@ -8310,3 +8311,32 @@ html.theme-cyberpunk option {
 html.theme-cyberpunk .settings-group { background: rgba(255,43,214,.08); border-color: rgba(0,246,255,.35); }
 html.theme-cyberpunk .settings-options button { background: rgba(10,10,30,.85); border-color: rgba(0,246,255,.45); }
 html.theme-cyberpunk .settings-options button.active { background: linear-gradient(135deg,#ff2bd6,#7a3cff); color: #fff; }
+
+/* ===== Pull to refresh ===== */
+.pull-refresh {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+  left: 50%;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-dark);
+  box-shadow: var(--shadow-hover);
+  font-size: var(--type-label);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -4rem);
+  will-change: transform, opacity;
+}
+.pull-refresh.visible { opacity: 1; }
+.pull-refresh-icon { display: inline-block; transition: transform 0.15s ease; }
+.pull-refresh.ready .pull-refresh-icon { transform: rotate(180deg); }
+.pull-refresh.loading .pull-refresh-icon { animation: pull-refresh-spin 0.7s linear infinite; }
+@keyframes pull-refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pull-refresh.loading .pull-refresh-icon { animation-duration: 1.6s; }
+}
