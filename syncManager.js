@@ -104,7 +104,7 @@ const SyncManager = (function () {
       _uid: clientId,
       time: op.payload?.tx?.time || '',
     };
-    OfflineQueue.dequeue();
+    OfflineQueue.dequeue(op.id);
     OfflineQueue.enqueue({
       type: 'create',
       clientId,
@@ -177,13 +177,13 @@ const SyncManager = (function () {
 
         try {
           const data = await executeOperation(op);
-          OfflineQueue.dequeue();
+          OfflineQueue.dequeue(op.id);
           const applySeq = hooks.beginServerApply();
           hooks.applyServerDataWithQueue(data, applySeq);
         } catch (err) {
           if (isIdempotentSuccess(op, err)) {
             console.warn('SyncManager: treating delete as done', err);
-            OfflineQueue.dequeue();
+            OfflineQueue.dequeue(op.id);
             if (hooks.onSyncIdempotentSkip) hooks.onSyncIdempotentSkip(op, err);
             continue;
           }
@@ -197,7 +197,7 @@ const SyncManager = (function () {
 
           if (isNonRetryableError(err)) {
             console.warn('SyncManager: dropping non-retryable op', op.type, err);
-            OfflineQueue.dequeue();
+            OfflineQueue.dequeue(op.id);
             if (hooks.onSyncDropped) hooks.onSyncDropped(op, err);
             continue;
           }

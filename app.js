@@ -2084,7 +2084,9 @@ function applyExpenseCategoryConstraints(prefix = 'expense', { onCurrencyChange 
       if (onCurrencyChange) onCurrencyChange(topUpWallet.currency);
     }
     const payer = payerInput?.value === 'B' ? 'B' : 'A';
-    if (splitInput) splitInput.value = selfSplitForPayer(payer);
+    if (splitInput && !['FOR_A', 'FOR_B'].includes(splitInput.value)) {
+      splitInput.value = selfSplitForPayer(payer);
+    }
   } else if (payWallet && currencyInput.value !== payWallet.currency) {
     currencyInput.value = payWallet.currency;
     if (onCurrencyChange) onCurrencyChange(payWallet.currency);
@@ -2183,7 +2185,9 @@ function setupExpenseEssentials(prefix, { onCurrencyChange } = {}) {
     input.value = cycleExpenseValue(EXPENSE_PAYER_CYCLE, input.value);
     if (walletByCategory(getExpenseCategoryValue(prefix))) {
       const splitInput = $(`#${prefix}-split-mode`);
-      if (splitInput) splitInput.value = selfSplitForPayer(input.value);
+      if (splitInput && !['FOR_A', 'FOR_B'].includes(splitInput.value)) {
+        splitInput.value = selfSplitForPayer(input.value);
+      }
     }
     syncExpenseEssentialsUi(prefix);
   });
@@ -2748,9 +2752,11 @@ function enrichTransaction(tx) {
   const trustStoredShares =
     splitMode !== 'LOAN' &&
     splitMode !== 'REPAY' &&
-    tx.a_share !== '' &&
-    tx.a_share != null &&
-    !isNaN(Number(tx.a_share));
+    [tx.a_share, tx.b_share, tx.net_b_owes_a].every(
+      (v) => v !== '' && v != null && Number.isFinite(Number(v))
+    ) &&
+    Math.abs(Number(tx.a_share) + Number(tx.b_share) - (Number(tx.amount) || 0)) <
+      Math.max(0.01, moneyEpsilon(tx.currency));
 
   const shares = trustStoredShares
     ? {
@@ -3306,7 +3312,7 @@ function applyServerData(data, applySeq) {
     ['A', 'B'].forEach((person) => {
       ['JPY', 'HKD', 'KRW', 'Suica', 'WOWPASS'].forEach((currency) => {
         const row = apiSummary[person]?.[currency];
-        if (row && row.initial_budget >= 0) {
+        if (row && row.initial_budget > 0) {
           budgets[person][currency] = row.initial_budget;
         }
       });
@@ -3344,9 +3350,9 @@ function applyLocalCreate(tx) {
 function applyLocalEdit(key, updated) {
   transactions = transactions.map((t) => {
     if (getTxKey(t) !== key && t.client_id !== key) return t;
+    const { a_share, b_share, net_b_owes_a, ...rest } = { ...t, ...updated };
     return enrichTransaction({
-      ...t,
-      ...updated,
+      ...rest,
       transaction_id: updated.transaction_id || t.transaction_id,
       client_id: t.client_id || t._uid,
       _uid: t._uid || t.client_id,

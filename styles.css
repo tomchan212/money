@@ -2472,6 +2472,8 @@ button.wowpass-wallet-card:focus-visible {
 }
 
 .expense-cycle-chip {
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2511,10 +2513,12 @@ button.wowpass-wallet-card:focus-visible {
 }
 
 .expense-cycle-chip-icon .ui-icon-currency {
-  width: 5.76rem;
-  height: 5.76rem;
-  min-width: 5.76rem;
-  min-height: 5.76rem;
+  width: min(5.76rem, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
 }
 
 .expense-cycle-chip-icon .person-avatar-lg {
@@ -2525,10 +2529,11 @@ button.wowpass-wallet-card:focus-visible {
 }
 
 .expense-cycle-chip-icon .split-icon-cycle {
-  width: 6.48em;
-  height: 3.24em;
-  min-width: 6.48em;
-  min-height: 3.24em;
+  width: min(6.48em, 100%);
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
 }
 
 .expense-cycle-chip-caption {

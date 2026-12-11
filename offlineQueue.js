@@ -63,15 +63,22 @@ const OfflineQueue = (function () {
     return queue[0] || null;
   }
 
-  function dequeue() {
+  function dequeue(id) {
     if (queue.length === 0) return;
-    queue.shift();
+    if (id) {
+      const idx = queue.findIndex((q) => q.id === id);
+      if (idx < 0) return;
+      queue.splice(idx, 1);
+    } else {
+      queue.shift();
+    }
     save();
   }
 
   function updateHead(op) {
-    if (queue.length === 0) return;
-    queue[0] = op;
+    const idx = op?.id ? queue.findIndex((q) => q.id === op.id) : 0;
+    if (idx < 0 || queue.length === 0) return;
+    queue[idx] = op;
     save();
   }
 
@@ -94,7 +101,7 @@ const OfflineQueue = (function () {
     };
 
     if (op.type === 'clearTransactions') {
-      queue = [op];
+      queue = [...queue.filter((q) => q.type === 'updateBudget'), op];
       save();
       return op;
     }
