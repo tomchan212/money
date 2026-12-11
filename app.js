@@ -107,6 +107,7 @@ const CATEGORY_ICONS = {
   便利店: 'icons/convenience.png',
   雜項: 'icons/misc.png',
   [SUICA_ADJUST_CATEGORY]: 'icons/transport.png',
+  [SUICA_CATEGORY]: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.suica) || 'icons/suica.png',
   [WOWPASS_CATEGORY]: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.wowpass) || 'icons/wowpass.png',
   還錢: 'icons/repayment.png',
   借錢: 'icons/expense.png',
@@ -148,7 +149,7 @@ const CATEGORY_PICKER_GROUPS = [
       { value: '景點', label: '景點' },
       { value: '便利店', label: '便利店' },
       { value: '雜項', label: '雜項' },
-      { value: SUICA_CATEGORY, label: 'Suica', emoji: '🐧' },
+      { value: SUICA_CATEGORY, label: 'Suica' },
       { value: WOWPASS_CATEGORY, label: 'WOWPASS' },
       { value: CUSTOM_CATEGORY, label: '自定', custom: true },
     ],
@@ -173,7 +174,7 @@ const FILTER_CATEGORY_GROUPS = [
       { value: '景點', label: '景點' },
       { value: '便利店', label: '便利店' },
       { value: '雜項', label: '雜項' },
-      { value: SUICA_CATEGORY, label: 'Suica', emoji: '🐧' },
+      { value: SUICA_CATEGORY, label: 'Suica' },
       { value: WOWPASS_CATEGORY, label: 'WOWPASS' },
       { value: '還錢', label: '還錢' },
       { value: '借錢', label: '借錢' },
@@ -209,6 +210,7 @@ const UI_ICONS = {
   jpy: 'icons/jpy.png',
   hkd: 'icons/hkd.png',
   krw: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.krw) || 'icons/krw.png',
+  suica: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.suica) || 'icons/suica.png',
   wowpass: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.wowpass) || 'icons/wowpass.png',
   tmoney: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.tmoney) || 'icons/tmoney.png',
   edit: 'icons/edit.png',
@@ -1094,7 +1096,12 @@ function currencyUiIconHtml(currency, size = 'sm') {
   if (currency === 'HKD') return uiIconHtml('hkd', size);
   if (currency === 'KRW') return uiIconHtml('krw', size);
   if (currency === 'WOWPASS') return uiIconHtml('wowpass', size);
+  if (currency === 'SUICA') return uiIconHtml('suica', size);
   return uiIconHtml('exchange', size);
+}
+
+function walletIconHtml(wallet, size = 'sm') {
+  return uiIconHtml(wallet && wallet.key === 'Suica' ? 'suica' : 'wowpass', size);
 }
 
 function transactionIconHtml(tx, size = 'list') {
@@ -1354,7 +1361,7 @@ function splitTagHtml(tx) {
 }
 
 function getCategoryLabel(category) {
-  if (category === SUICA_CATEGORY) return '🐧Suica';
+  if (category === SUICA_CATEGORY) return 'Suica';
   if (category === WOWPASS_CATEGORY) return '💳WOWPASS';
   if (String(category).startsWith('餐飲-')) return category.slice(3);
   return category;
@@ -1473,7 +1480,7 @@ function walletBadgeHtml(tx) {
   const w = walletForTx(tx);
   if (!w) return '';
   const cls = w.key === 'WOWPASS' ? 'tx-wowpass-badge' : 'tx-suica-badge';
-  if (isWalletPayment(tx, w) && !isWalletBalanceAdjust(tx, w)) return `<span class="${cls}" title="${w.label} 俾錢">${w.emoji}</span>`;
+  if (isWalletPayment(tx, w) && !isWalletBalanceAdjust(tx, w)) return `<span class="${cls}" title="${w.label} 俾錢">${walletIconHtml(w)}</span>`;
   if (isWalletCredit(tx, w)) return `<span class="${cls}" title="${w.label} 餘額調整">${w.emoji}±</span>`;
   if (isWalletTopUp(tx, w)) return `<span class="${cls}" title="${w.label} 增值">${w.emoji}+</span>`;
   if (isWalletBalanceAdjust(tx, w)) return `<span class="${cls}" title="${w.label} 餘額調整">${w.emoji}±</span>`;
@@ -2138,7 +2145,7 @@ function syncExpenseEssentialsUi(prefix = 'expense') {
   const paymentChip = $(`#${prefix}-payment-chip`);
   if (paymentIconEl) {
     paymentIconEl.innerHTML = isSuicaPay
-      ? '<span class="payment-method-emoji" aria-hidden="true">🐧</span>'
+      ? uiIconHtml('suica', 'currency')
       : isWowpassPay
         ? uiIconHtml('wowpass', 'currency')
         : '<span class="payment-method-emoji" aria-hidden="true">💴</span>';
@@ -2167,16 +2174,56 @@ function setExpenseEssentials(prefix, { currency, payer, split, payment } = {}) 
   syncExpenseEssentialsUi(prefix);
 }
 
+/* 大圈圈選擇卡：細掣改一粒掣，撳入去用大圈圈揀（>=72px 好撳） */
+let bigSelectorReturnFocus = null;
+function openBigSelector({ title, options, current, onPick }) {
+  const modal = $('#big-selector-modal');
+  const titleEl = $('#big-selector-title');
+  const wrap = $('#big-selector-options');
+  if (!modal || !wrap) return;
+  if (titleEl) titleEl.textContent = title;
+  bigSelectorReturnFocus = document.activeElement;
+  wrap.innerHTML = '';
+  options.forEach((opt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'big-selector-option' + (opt.value === current ? ' active' : '');
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', opt.value === current ? 'true' : 'false');
+    btn.setAttribute('aria-label', opt.label);
+    btn.innerHTML = `<span class="big-selector-circle">${opt.iconHtml || ''}</span><span class="big-selector-label">${escapeHtml(opt.label)}</span>`;
+    btn.addEventListener('click', () => {
+      closeModal(modal);
+      onPick(opt.value);
+      if (bigSelectorReturnFocus && bigSelectorReturnFocus.focus) bigSelectorReturnFocus.focus();
+    });
+    wrap.appendChild(btn);
+  });
+  openModal(modal);
+  (wrap.querySelector('.big-selector-option.active') || wrap.querySelector('.big-selector-option'))?.focus();
+}
+
 function setupExpenseEssentials(prefix, { onCurrencyChange } = {}) {
   $(`#${prefix}-currency-chip`)?.addEventListener('click', () => {
     const chip = $(`#${prefix}-currency-chip`);
     const input = $(`#${prefix}-currency`);
     if (!input || chip?.disabled || chip?.classList.contains('is-locked')) return;
-    const paymentInput = $(`#${prefix}-payment-method`);
-    if (walletByPayment(paymentInput?.value)) paymentInput.value = PAYMENT_CASH;
-    input.value = cycleExpenseValue(EXPENSE_CURRENCY_CYCLE, input.value);
-    if (onCurrencyChange) onCurrencyChange(input.value);
-    syncExpenseEssentialsUi(prefix);
+    openBigSelector({
+      title: '揀貨幣',
+      current: input.value,
+      options: EXPENSE_CURRENCY_CYCLE.map((c) => ({
+        value: c,
+        label: c === 'JPY' ? 'JPY 日圓' : c === 'HKD' ? 'HKD 港幣' : 'KRW 韓圜',
+        iconHtml: currencyUiIconHtml(c, 'currency'),
+      })),
+      onPick: (value) => {
+        const paymentInput = $(`#${prefix}-payment-method`);
+        if (walletByPayment(paymentInput?.value)) paymentInput.value = PAYMENT_CASH;
+        input.value = value;
+        if (onCurrencyChange) onCurrencyChange(input.value);
+        syncExpenseEssentialsUi(prefix);
+      },
+    });
   });
 
   $(`#${prefix}-payer-chip`)?.addEventListener('click', () => {
@@ -2206,16 +2253,27 @@ function setupExpenseEssentials(prefix, { onCurrencyChange } = {}) {
     const input = $(`#${prefix}-payment-method`);
     if (!input || chip?.disabled || chip?.classList.contains('is-locked')) return;
     if (walletByCategory(getExpenseCategoryValue(prefix))) return;
-    input.value = cycleExpenseValue(EXPENSE_PAYMENT_CYCLE, input.value || PAYMENT_CASH);
-    const payWallet = walletByPayment(input.value);
-    if (payWallet) {
-      const currencyInput = $(`#${prefix}-currency`);
-      if (currencyInput && currencyInput.value !== payWallet.currency) {
-        currencyInput.value = payWallet.currency;
-        if (onCurrencyChange) onCurrencyChange(payWallet.currency);
-      }
-    }
-    syncExpenseEssentialsUi(prefix);
+    openBigSelector({
+      title: '點樣俾錢',
+      current: input.value || PAYMENT_CASH,
+      options: [
+        { value: PAYMENT_CASH, label: '現金', iconHtml: '<span class="big-selector-emoji" aria-hidden="true">💴</span>' },
+        { value: PAYMENT_SUICA, label: 'Suica', iconHtml: uiIconHtml('suica', 'currency') },
+        { value: PAYMENT_WOWPASS, label: 'WOWPASS', iconHtml: uiIconHtml('wowpass', 'currency') },
+      ],
+      onPick: (value) => {
+        input.value = value;
+        const payWallet = walletByPayment(input.value);
+        if (payWallet) {
+          const currencyInput = $(`#${prefix}-currency`);
+          if (currencyInput && currencyInput.value !== payWallet.currency) {
+            currencyInput.value = payWallet.currency;
+            if (onCurrencyChange) onCurrencyChange(payWallet.currency);
+          }
+        }
+        syncExpenseEssentialsUi(prefix);
+      },
+    });
   });
 
   syncExpenseEssentialsUi(prefix);
@@ -4235,13 +4293,13 @@ function buildTransactionDetailHtml(tx) {
   if (!isCashTransferTransaction(tx)) {
     const detailWallet = walletForTx(tx);
     const payLabel = detailWallet && isWalletPayment(tx, detailWallet) && !isWalletBalanceAdjust(tx, detailWallet)
-      ? `${detailWallet.emoji} ${detailWallet.label}`
+      ? `${walletIconHtml(detailWallet)} ${detailWallet.label}`
       : detailWallet && isWalletCredit(tx, detailWallet)
-        ? `${detailWallet.emoji} ${detailWallet.label} 餘額調整`
+        ? `${walletIconHtml(detailWallet)} ${detailWallet.label} 餘額調整`
         : detailWallet && isWalletTopUp(tx, detailWallet)
           ? `現金增值 ${detailWallet.label}`
           : detailWallet && isWalletBalanceAdjust(tx, detailWallet)
-            ? `${detailWallet.emoji} ${detailWallet.label} 餘額調整`
+            ? `${walletIconHtml(detailWallet)} ${detailWallet.label} 餘額調整`
             : '現金／其他';
     html += `
       <dt>💳 點樣俾</dt>
@@ -4745,7 +4803,7 @@ function renderWalletStepDesc(tx, walletDef) {
     return `${personImg(owner, 'inline')} 現金增值`;
   }
   if (isWalletCredit(tx, walletDef)) {
-    return `${walletDef.emoji} 餘額調整`;
+    return `${walletIconHtml(walletDef)} 餘額調整`;
   }
   return escapeHtml(getTransactionTitle(tx));
 }
@@ -5112,7 +5170,7 @@ function personSpendSuicaBadgeHtml(tx) {
   if (!w) return '';
   const cls = w.key === 'WOWPASS' ? 'tx-wowpass-badge person-spend-wowpass-badge' : 'tx-suica-badge person-spend-suica-badge';
   if (isWalletBalanceAdjust(tx, w)) return `<span class="${cls}" title="${w.label} 餘額調整">${w.emoji}±</span>`;
-  if (isWalletPayment(tx, w)) return `<span class="${cls}" title="${w.label} 俾錢">${w.emoji}</span>`;
+  if (isWalletPayment(tx, w)) return `<span class="${cls}" title="${w.label} 俾錢">${walletIconHtml(w)}</span>`;
   if (isWalletTopUp(tx, w)) return `<span class="${cls}" title="${w.label} 增值（當用咗）">${w.emoji}+</span>`;
   return '';
 }
@@ -6603,7 +6661,7 @@ function updateExpenseSplitHint(prefix = 'expense') {
   }
   const hintPayWallet = walletByPayment(payment);
   if (hintPayWallet) {
-    hint.innerHTML = `${base ? `${base}<br>` : ''}${hintPayWallet.emoji} 用 ${hintPayWallet.label} 俾：扣錢包餘額，唔再扣現金預算`;
+    hint.innerHTML = `${base ? `${base}<br>` : ''}${walletIconHtml(hintPayWallet)} 用 ${hintPayWallet.label} 俾：扣錢包餘額，唔再扣現金預算`;
     return;
   }
 
@@ -7728,11 +7786,24 @@ function setupNativeKeyboardDoneBar() {
   syncBar();
 }
 
+const CURRENCY_VIEW_OPTIONS = [
+  { value: 'jpy', label: 'JPY 日圓', icon: () => currencyUiIconHtml('JPY', 'currency') },
+  { value: 'hkd', label: 'HKD 港幣', icon: () => currencyUiIconHtml('HKD', 'currency') },
+  { value: 'krw', label: 'KRW 韓圜', icon: () => currencyUiIconHtml('KRW', 'currency') },
+  { value: 'all', label: '全部幣別', icon: () => uiIconHtml('exchange', 'currency') },
+  { value: 'suica', label: 'Suica', icon: () => uiIconHtml('suica', 'currency') },
+  { value: 'wowpass', label: 'WOWPASS', icon: () => uiIconHtml('wowpass', 'currency') },
+];
+
 function applyCurrencyView() {
-  document.querySelectorAll('[data-currency-view]').forEach((btn) => {
-    const active = btn.dataset.currencyView === currencyView;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  const current = CURRENCY_VIEW_OPTIONS.find((o) => o.value === currencyView) || CURRENCY_VIEW_OPTIONS[0];
+  document.querySelectorAll('[data-open-currency-view]').forEach((btn) => {
+    const iconEl = btn.querySelector('.currency-view-trigger-icon');
+    const labelEl = btn.querySelector('.currency-view-trigger-label');
+    if (iconEl) iconEl.innerHTML = current.icon();
+    if (labelEl) labelEl.textContent = current.label;
+    btn.setAttribute('aria-label', `揀幣別：${current.label}`);
+    btn.dataset.currencyView = current.value;
   });
 
   document.querySelectorAll('[data-currency-panel]').forEach((panel) => {
@@ -7751,11 +7822,18 @@ function applyCurrencyView() {
 }
 
 function setupCurrencyViewSelector() {
-  document.querySelectorAll('[data-currency-view]').forEach((btn) => {
+  document.querySelectorAll('[data-open-currency-view]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      currencyView = btn.dataset.currencyView;
-      try { localStorage.setItem(CURRENCY_VIEW_STORAGE_KEY, currencyView); } catch (_) {}
-      applyCurrencyView();
+      openBigSelector({
+        title: '睇邊種錢用咗幾多',
+        current: currencyView,
+        options: CURRENCY_VIEW_OPTIONS.map((o) => ({ value: o.value, label: o.label, iconHtml: o.icon() })),
+        onPick: (value) => {
+          currencyView = value;
+          try { localStorage.setItem(CURRENCY_VIEW_STORAGE_KEY, currencyView); } catch (_) {}
+          applyCurrencyView();
+        },
+      });
     });
   });
   applyCurrencyView();

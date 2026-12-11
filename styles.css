@@ -7367,3 +7367,42 @@ body.submit-loading-open {
 @media (prefers-reduced-motion: reduce) {
   .pull-refresh.loading .pull-refresh-icon { animation-duration: 1.6s; }
 }
+
+/* 一粒掣開卡揀：大圈圈選擇（CJ 2026-12-12，細圈圈難撳） */
+.currency-view-trigger {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  min-height: 3rem; padding: 0.35rem 0.8rem 0.35rem 0.45rem;
+  border: 2px solid rgba(255, 117, 140, 0.35); border-radius: 999px;
+  background: #fff; color: inherit; font: inherit; font-weight: 700; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06); -webkit-tap-highlight-color: transparent;
+}
+.currency-view-trigger:active { transform: scale(0.97); }
+.currency-view-trigger-icon { display: inline-flex; }
+.currency-view-trigger-icon .ui-icon-currency { width: 2.1rem; height: 2.1rem; }
+.currency-view-trigger-chevron { color: var(--text-muted); }
+.summary-currency-trigger { margin-bottom: 0.625rem; }
+.modal-content-big-selector { max-width: 440px; }
+.big-selector-options {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem 0.5rem;
+  padding: 0.5rem 0 0.25rem;
+}
+.big-selector-option {
+  display: flex; flex-direction: column; align-items: center; gap: 0.45rem;
+  min-height: 6.5rem; padding: 0.5rem 0.25rem; border: none; background: none;
+  font: inherit; cursor: pointer; border-radius: 1rem; -webkit-tap-highlight-color: transparent;
+}
+.big-selector-circle {
+  display: flex; align-items: center; justify-content: center;
+  width: 4.5rem; height: 4.5rem; min-width: 72px; min-height: 72px; border-radius: 50%;
+  background: var(--cream-chip, #fff6e8); border: 3px solid transparent;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.big-selector-option:active .big-selector-circle { transform: scale(0.94); }
+.big-selector-option.active .big-selector-circle {
+  border-color: var(--pink-start, #ff758c); background: rgba(255,117,140,0.16);
+  box-shadow: 0 4px 14px rgba(255,117,140,0.3);
+}
+.big-selector-option:focus-visible { outline: 3px solid rgba(255,117,140,0.5); outline-offset: 2px; }
+.big-selector-circle .ui-icon-currency { width: 3.4rem; height: 3.4rem; }
+.big-selector-emoji { font-size: 2.6rem; line-height: 1; }
+.big-selector-label { font-weight: 700; font-size: 0.95rem; text-align: center; }
