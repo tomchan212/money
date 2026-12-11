@@ -110,7 +110,7 @@ const CATEGORY_ICONS = {
   便利店: 'icons/convenience.png',
   雜項: 'icons/misc.png',
   [SUICA_ADJUST_CATEGORY]: 'icons/transport.png',
-  [WOWPASS_CATEGORY]: 'icons/wowpass.png',
+  [WOWPASS_CATEGORY]: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.wowpass) || 'icons/wowpass.png',
   還錢: 'icons/repayment.png',
   借錢: 'icons/expense.png',
 };
@@ -211,9 +211,9 @@ const UI_ICONS = {
   exchange: 'icons/exchange.png',
   jpy: 'icons/jpy.png',
   hkd: 'icons/hkd.png',
-  krw: 'icons/krw.png',
-  wowpass: 'icons/wowpass.png',
-  tmoney: 'icons/tmoney.png',
+  krw: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.krw) || 'icons/krw.png',
+  wowpass: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.wowpass) || 'icons/wowpass.png',
+  tmoney: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.tmoney) || 'icons/tmoney.png',
   edit: 'icons/edit.png',
   detail: 'icons/detail.png',
   delete: 'icons/delete.png',
@@ -538,7 +538,7 @@ async function withSubmitLoading(task, mode = 'expense') {
 
 function hasAssetsPreloaded() {
   try {
-    return localStorage.getItem(ASSETS_PRELOADED_STORAGE_KEY) === ASSETS_PRELOAD_VERSION;
+    return ['20260802fullfont', ASSETS_PRELOAD_VERSION].includes(localStorage.getItem(ASSETS_PRELOADED_STORAGE_KEY));
   } catch (_) {
     return false;
   }
@@ -568,8 +568,9 @@ function collectAssetUrls({ includeFont = false } = {}) {
     'icons/savings.png',
   ].forEach((src) => urls.add(src));
 
-  Object.values(CATEGORY_ICONS).forEach((src) => urls.add(src));
+  Object.values(CATEGORY_ICONS).forEach((src) => { if (!String(src).startsWith('data:')) urls.add(src); });
   Object.values(UI_ICONS).forEach((src) => {
+    if (String(src).startsWith('data:')) return; // 內嵌圖唔使預載，更加唔可以加 ?v=
     urls.add(src);
     urls.add(`${src}?v=${UI_ICON_CACHE}`);
   });
@@ -1083,7 +1084,8 @@ function uiIconHtml(key, size = 'label', alt = '') {
   const src = UI_ICONS[key];
   if (!src) return '';
   const altAttr = alt ? ` alt="${escapeHtml(alt)}"` : ' alt="" aria-hidden="true"';
-  return `<img class="ui-icon ui-icon-${size}" src="${src}?v=${UI_ICON_CACHE}"${altAttr} loading="lazy" decoding="async">`;
+  const finalSrc = String(src).startsWith('data:') ? src : `${src}?v=${UI_ICON_CACHE}`;
+  return `<img class="ui-icon ui-icon-${size}" src="${finalSrc}"${altAttr} loading="lazy" decoding="async">`;
 }
 
 function currencyUiIconHtml(currency, size = 'sm') {
@@ -8579,8 +8581,8 @@ async function init() {
   // Stickers may preload beside sync; the full font waits until after the first
   // spreadsheet fetch so a ~12MB download cannot stall sync on mobile.
   const assetsReadyPromise = ensureAssetsPreloaded();
-  // Return visits: font is likely cached, so low-priority warm-up is safe.
-  if (hasAssetsPreloaded()) ensureAppFontLoaded();
+  // 字體即刻開始低優先級載入（唔等試算表同步完），載入好就自動換手寫字體。
+  ensureAppFontLoaded();
 
   loadRemainDisplayPrefs();
   loadExchangeRatePref();

@@ -18,9 +18,7 @@
 - `index.html`
 - `app.js`
 - `styles.css`
-- `icons/krw.png`（新）
-- `icons/wowpass.png`（新）
-- `icons/tmoney.png`（新）
+- `embedded-icons.js`（新，韓圜／WOWPASS／T-money 圖示內嵌版，唔使再上傳三張 PNG）
 
 `dictionary/ui-strings.zh-Hant.json` 係文件同步，唔影響 app 運行，上唔上傳都得。
 
@@ -37,5 +35,5 @@
 
 ## 注意
 
-- 改動已推上 GitHub repo `tomchan212/money` main（後端＋前端＋字典＋本清單）。三張新圖示（`icons/krw.png`、`icons/wowpass.png`、`icons/tmoney.png`）係二進制 PNG，推唔上 GitHub，要人手上傳到部署位置同 repo。推上 GitHub 唔等於部署：live app 同 Apps Script 仍要照上面步驟人手處理。
+- 改動已推上 GitHub repo `tomchan212/money` main（後端＋前端＋字典＋本清單）。三張新圖示已內嵌喺 `embedded-icons.js`（base64 分段），唔使人手上傳 PNG 都出到圖；`icons/` 入面原圖只做後備。字體仍要用部署位置原本嘅 `fonts/CanvaHandwritingStyleTC.woff2`，唔好刪 fonts 資料夾。推上 GitHub 唔等於部署：live app 同 Apps Script 仍要照上面步驟人手處理。
 - 圖示係跟返現有 `icons/jpy.png` 嘅做法用檔案引用，所以三張新圖一定要一齊上傳，唔好漏。

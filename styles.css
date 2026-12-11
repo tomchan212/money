@@ -107,10 +107,10 @@ html {
 }
 
 body {
-  /* System stack first so the full handwriting font (~12MB) is not requested
-     until JS marks html.font-ready after the first spreadsheet sync. */
-  font-family: "PingFang TC", "Microsoft JhengHei", -apple-system,
-    BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
+  /* 手寫字體排第一：@font-face font-display:swap，未載入完先用系統字，
+     載入好瀏覽器自動換返手寫字體，唔使等 JS 加 font-ready。 */
+  font-family: "Canva Handwriting Style TC", "PingFang TC", "Microsoft JhengHei",
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", sans-serif;
   background: var(--bg-page);
   color: var(--text-dark);
   line-height: 1.5;
@@ -448,8 +448,8 @@ html.theme-cyberpunk .asset-preload-percent {
 
 img.ui-icon[src*="jpy.png"]:not(:is(button *, .expense-cycle-chip *, .filter-quick-chip *, .filter-quick-menu *, .filter-quick-option *)),
 img.ui-icon[src*="hkd.png"]:not(:is(button *, .expense-cycle-chip *, .filter-quick-chip *, .filter-quick-menu *, .filter-quick-option *)),
-img.ui-icon[src*="krw.png"]:not(:is(button *, .expense-cycle-chip *, .filter-quick-chip *, .filter-quick-menu *, .filter-quick-option *)),
-img.ui-icon[src*="wowpass.png"]:not(:is(button *, .expense-cycle-chip *, .filter-quick-chip *, .filter-quick-menu *, .filter-quick-option *)) {
+img.ui-icon:is([src*="krw.png"],[data-embedded-icon="krw"]):not(:is(button *, .expense-cycle-chip *, .filter-quick-chip *, .filter-quick-menu *, .filter-quick-option *)),
+img.ui-icon:is([src*="wowpass.png"],[data-embedded-icon="wowpass"]):not(:is(button *, .expense-cycle-chip *, .filter-quick-chip *, .filter-quick-menu *, .filter-quick-option *)) {
   width: 2.75rem;
   height: 2.75rem;
   min-width: 2.75rem;
@@ -458,15 +458,15 @@ img.ui-icon[src*="wowpass.png"]:not(:is(button *, .expense-cycle-chip *, .filter
 
 .form-field-icon:has(img[src*="jpy.png"]),
 .form-field-icon:has(img[src*="hkd.png"]),
-.form-field-icon:has(img[src*="krw.png"]),
-.form-field-icon:has(img[src*="wowpass.png"]) {
+.form-field-icon:has(img:is([src*="krw.png"],[data-embedded-icon="krw"])),
+.form-field-icon:has(img:is([src*="wowpass.png"],[data-embedded-icon="wowpass"])) {
   width: 4.85rem;
 }
 
 .form-field-icon img[src*="jpy.png"],
 .form-field-icon img[src*="hkd.png"],
-.form-field-icon img[src*="krw.png"],
-.form-field-icon img[src*="wowpass.png"] {
+.form-field-icon img:is([src*="krw.png"],[data-embedded-icon="krw"]),
+.form-field-icon img:is([src*="wowpass.png"],[data-embedded-icon="wowpass"]) {
   width: 4.23rem;
   height: 4.23rem;
   min-width: 4.23rem;

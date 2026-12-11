@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
@@ -10,10 +10,12 @@
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
-  <link rel="stylesheet" href="styles.css?v=20260809pdf2">
+  <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css?v=20261211fix1">
   <script src="offlineQueue.js?v=20260730oq2" defer></script>
   <script src="syncManager.js?v=20260809syncfix" defer></script>
-  <script src="app.js?v=20260809pdf2" defer></script>
+  <script src="embedded-icons.js?v=20261211fix1" defer></script>
+  <script src="app.js?v=20261211fix1" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -49,7 +51,7 @@
   </div>
   <script>
     try {
-      if (localStorage.getItem('money-assets-preloaded') === '20260802fullfont') {
+      if (['20260802fullfont','20261211krw'].includes(localStorage.getItem('money-assets-preloaded'))) {
         document.documentElement.classList.add('assets-ready');
         document.getElementById('asset-preload-overlay')?.classList.add('hidden');
       } else {
@@ -92,10 +94,10 @@
             <div class="currency-selector" aria-label="幣別篩選">
               <button type="button" class="currency-label badge-jpy currency-icon-only active" data-currency-view="jpy" aria-pressed="true" aria-label="JPY"><img class="ui-icon ui-icon-currency" src="icons/jpy.png?v=20260730dc" alt="" aria-hidden="true" decoding="async"></button>
               <button type="button" class="currency-label badge-hkd currency-icon-only" data-currency-view="hkd" aria-pressed="false" aria-label="HKD"><img class="ui-icon ui-icon-currency" src="icons/hkd.png?v=20260730dc" alt="" aria-hidden="true" decoding="async"></button>
-              <button type="button" class="currency-label badge-krw currency-icon-only" data-currency-view="krw" aria-pressed="false" aria-label="KRW"><img class="ui-icon ui-icon-currency" src="icons/krw.png" alt="" aria-hidden="true" decoding="async"></button>
+              <button type="button" class="currency-label badge-krw currency-icon-only" data-currency-view="krw" aria-pressed="false" aria-label="KRW"><img class="ui-icon ui-icon-currency" data-embedded-icon="krw" src="icons/krw.png" alt="" aria-hidden="true" decoding="async"></button>
               <button type="button" class="currency-label badge-all currency-icon-only" data-currency-view="all" aria-pressed="false" aria-label="全部幣別"><img class="ui-icon ui-icon-currency" src="icons/exchange.png?v=20260730dc" alt="" aria-hidden="true" decoding="async"></button>
               <button type="button" class="currency-label badge-suica currency-icon-only" data-currency-view="suica" aria-pressed="false" aria-label="Suica">🐧</button>
-              <button type="button" class="currency-label badge-wowpass currency-icon-only" data-currency-view="wowpass" aria-pressed="false" aria-label="WOWPASS"><img class="ui-icon ui-icon-currency" src="icons/wowpass.png" alt="" aria-hidden="true" decoding="async"></button>
+              <button type="button" class="currency-label badge-wowpass currency-icon-only" data-currency-view="wowpass" aria-pressed="false" aria-label="WOWPASS"><img class="ui-icon ui-icon-currency" data-embedded-icon="wowpass" src="icons/wowpass.png" alt="" aria-hidden="true" decoding="async"></button>
             </div>
           </div>
           <div class="currency-section" data-currency-panel="jpy">
@@ -173,7 +175,7 @@
           </div>
           <div class="currency-section" data-currency-panel="wowpass">
             <div class="currency-section-body">
-              <div class="wowpass-wallet-heading home-wowpass-heading"><img class="ui-icon ui-icon-label" src="icons/wowpass.png" alt="" aria-hidden="true" decoding="async"> WOWPASS</div>
+              <div class="wowpass-wallet-heading home-wowpass-heading"><img class="ui-icon ui-icon-label" data-embedded-icon="wowpass" src="icons/wowpass.png" alt="" aria-hidden="true" decoding="async"> WOWPASS</div>
               <div class="home-spent-currency">
                 <div class="home-spent-row wowpass-wallet-row">
                   <button type="button" class="wowpass-wallet-card home-wowpass-wallet wowpass-wallet-edit-btn" data-wowpass-person="A" aria-label="更改男孩 WOWPASS 餘額">
@@ -322,10 +324,10 @@
         <div class="currency-selector summary-currency-selector" aria-label="幣別篩選">
           <button type="button" class="currency-label badge-jpy currency-icon-only active" data-currency-view="jpy" aria-pressed="true" aria-label="JPY"><img class="ui-icon ui-icon-currency" src="icons/jpy.png?v=20260730dc" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
           <button type="button" class="currency-label badge-hkd currency-icon-only" data-currency-view="hkd" aria-pressed="false" aria-label="HKD"><img class="ui-icon ui-icon-currency" src="icons/hkd.png?v=20260730dc" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
-          <button type="button" class="currency-label badge-krw currency-icon-only" data-currency-view="krw" aria-pressed="false" aria-label="KRW"><img class="ui-icon ui-icon-currency" src="icons/krw.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
+          <button type="button" class="currency-label badge-krw currency-icon-only" data-currency-view="krw" aria-pressed="false" aria-label="KRW"><img class="ui-icon ui-icon-currency" data-embedded-icon="krw" src="icons/krw.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
           <button type="button" class="currency-label badge-all currency-icon-only" data-currency-view="all" aria-pressed="false" aria-label="全部幣別"><img class="ui-icon ui-icon-currency" src="icons/exchange.png?v=20260730dc" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
           <button type="button" class="currency-label badge-suica currency-icon-only" data-currency-view="suica" aria-pressed="false" aria-label="Suica">🐧</button>
-          <button type="button" class="currency-label badge-wowpass currency-icon-only" data-currency-view="wowpass" aria-pressed="false" aria-label="WOWPASS"><img class="ui-icon ui-icon-currency" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
+          <button type="button" class="currency-label badge-wowpass currency-icon-only" data-currency-view="wowpass" aria-pressed="false" aria-label="WOWPASS"><img class="ui-icon ui-icon-currency" data-embedded-icon="wowpass" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
         </div>
 
         <div class="currency-section" data-currency-panel="jpy">
@@ -418,7 +420,7 @@
 
         <div class="currency-section" data-currency-panel="wowpass">
           <div class="currency-section-body">
-            <div class="wowpass-wallet-heading"><img class="ui-icon ui-icon-label" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> WOWPASS 錢包</div>
+            <div class="wowpass-wallet-heading"><img class="ui-icon ui-icon-label" data-embedded-icon="wowpass" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> WOWPASS 錢包</div>
             <div class="summary-stats wowpass-wallet-row">
               <button type="button" class="wowpass-wallet-card wowpass-wallet-edit-btn" data-wowpass-person="A" aria-label="更改男孩 WOWPASS 餘額">
                 <span class="person-emoji" aria-hidden="true"><img class="person-avatar person-avatar-lg" src="boy.png" alt="" loading="lazy" decoding="async"></span>
@@ -492,7 +494,7 @@
             <div class="currency-section-body">
               <div class="currency-section-help-row">
                 <div class="currency-section-rail" aria-hidden="true">
-                  <img class="currency-section-icon" src="icons/krw.png" alt="" loading="lazy" decoding="async">
+                  <img class="currency-section-icon" data-embedded-icon="krw" src="icons/krw.png" alt="" loading="lazy" decoding="async">
                 </div>
                 <div class="help-pay-block summary-icon-block">
                   <div class="summary-icon-block-body">
@@ -754,7 +756,7 @@
             <div class="toggle-group form-icon-field-control" id="repay-currency-toggle">
               <button type="button" class="toggle-btn currency-icon-btn active" data-currency="JPY" aria-label="JPY" aria-pressed="true"><img class="ui-icon ui-icon-currency" src="icons/jpy.png?v=20260730dc" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
               <button type="button" class="toggle-btn currency-icon-btn" data-currency="HKD" aria-label="HKD" aria-pressed="false"><img class="ui-icon ui-icon-currency" src="icons/hkd.png?v=20260730dc" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
-              <button type="button" class="toggle-btn currency-icon-btn" data-currency="KRW" aria-label="KRW" aria-pressed="false"><img class="ui-icon ui-icon-currency" src="icons/krw.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
+              <button type="button" class="toggle-btn currency-icon-btn" data-currency="KRW" aria-label="KRW" aria-pressed="false"><img class="ui-icon ui-icon-currency" data-embedded-icon="krw" src="icons/krw.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
             </div>
           </div>
           <input type="hidden" id="repay-currency" value="JPY">
@@ -813,7 +815,7 @@
             <div class="toggle-group form-icon-field-control" id="loan-currency-toggle">
               <button type="button" class="toggle-btn currency-icon-btn active" data-currency="JPY" aria-label="JPY" aria-pressed="true"><img class="ui-icon ui-icon-currency" src="icons/jpy.png?v=20260730dc" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
               <button type="button" class="toggle-btn currency-icon-btn" data-currency="HKD" aria-label="HKD" aria-pressed="false"><img class="ui-icon ui-icon-currency" src="icons/hkd.png?v=20260730dc" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
-              <button type="button" class="toggle-btn currency-icon-btn" data-currency="KRW" aria-label="KRW" aria-pressed="false"><img class="ui-icon ui-icon-currency" src="icons/krw.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
+              <button type="button" class="toggle-btn currency-icon-btn" data-currency="KRW" aria-label="KRW" aria-pressed="false"><img class="ui-icon ui-icon-currency" data-embedded-icon="krw" src="icons/krw.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
             </div>
           </div>
           <input type="hidden" id="loan-currency" value="JPY">
@@ -893,7 +895,7 @@
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="wowpass-adjust-modal-title"><img class="ui-icon ui-icon-title" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 更改 WOWPASS 餘額</h3>
+        <h3 id="wowpass-adjust-modal-title"><img class="ui-icon ui-icon-title" data-embedded-icon="wowpass" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 更改 WOWPASS 餘額</h3>
         <button type="button" class="modal-close" data-close-modal aria-label="關閉">&times;</button>
       </div>
       <form id="wowpass-adjust-form">
@@ -1068,7 +1070,7 @@
               </div>
             </div>
             <div class="form-row">
-              <label for="budget-a-wowpass"><img class="ui-icon ui-icon-label" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> WOWPASS</label>
+              <label for="budget-a-wowpass"><img class="ui-icon ui-icon-label" data-embedded-icon="wowpass" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> WOWPASS</label>
               <div class="money-input-actions">
                 <div class="money-input-wrap">
                   <span class="money-prefix prefix-wowpass">₩</span>
@@ -1131,7 +1133,7 @@
               </div>
             </div>
             <div class="form-row">
-              <label for="budget-b-wowpass"><img class="ui-icon ui-icon-label" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> WOWPASS</label>
+              <label for="budget-b-wowpass"><img class="ui-icon ui-icon-label" data-embedded-icon="wowpass" src="icons/wowpass.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> WOWPASS</label>
               <div class="money-input-actions">
                 <div class="money-input-wrap">
                   <span class="money-prefix prefix-wowpass">₩</span>
@@ -1188,7 +1190,7 @@
               <span class="budget-remain-toggle-text">HKD 剩餘：關</span>
             </button>
             <button type="button" class="budget-remain-toggle" data-remain-currency="KRW" aria-pressed="false">
-              <img class="ui-icon ui-icon-currency" src="icons/krw.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+              <img class="ui-icon ui-icon-currency" data-embedded-icon="krw" src="icons/krw.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
               <span class="budget-remain-toggle-text">KRW 剩餘：關</span>
             </button>
           </div>
