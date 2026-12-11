@@ -11,11 +11,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211fix1">
+  <link rel="stylesheet" href="styles.css?v=20261211settings1">
   <script src="offlineQueue.js?v=20260730oq2" defer></script>
   <script src="syncManager.js?v=20260809syncfix" defer></script>
   <script src="embedded-icons.js?v=20261211fix1" defer></script>
-  <script src="app.js?v=20261211fix1" defer></script>
+  <script src="app.js?v=20261211settings1" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -24,6 +24,7 @@
       <button type="button" class="sync-refresh-btn" id="btn-preload-assets" aria-label="加載貼圖 icon 同字體">📦 加載貼圖</button>
       <button type="button" class="sync-status syncing" id="sync-status" aria-label="切換試算表來源">☁️ 連線試算表中…</button>
       <button type="button" class="sync-refresh-btn" id="sync-refresh-btn" aria-label="同步試算表">🔄 同步</button>
+      <button type="button" class="sync-refresh-btn" id="btn-open-settings" aria-label="開啟設定">⚙️ 設定</button>
     </div>
   </header>
 
@@ -1536,6 +1537,75 @@
         <button type="button" class="btn btn-ghost btn-block" data-close-modal>維持目前</button>
         <button type="button" class="btn btn-primary btn-block" id="sheet-switcher-confirm">改用測試試算表 <img class="ui-icon ui-icon-btn" src="icons/confirm.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
       </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-labelledby="settings-title" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-content settings-content">
+      <div class="modal-header">
+        <h3 id="settings-title">⚙️ 設定</h3>
+        <button type="button" class="modal-close" data-close-modal aria-label="關閉">&times;</button>
+      </div>
+      <p class="settings-hint">預設會即刻套用到記賬表單，記低喺呢部電話，下次開 app 都係咁。</p>
+
+      <section class="settings-group">
+        <h4>🧾 記賬預設</h4>
+        <div class="settings-row"><span>預設俾錢嗰個</span><div class="settings-options" data-setting="payer">
+          <button type="button" data-value="A"><img class="person-avatar person-avatar-inline" src="boy.png" alt=""> 男孩</button>
+          <button type="button" data-value="B"><img class="person-avatar person-avatar-inline" src="girl.png" alt=""> 女生</button>
+        </div></div>
+        <div class="settings-row"><span>預設點樣計</span><div class="settings-options" data-setting="split">
+          <button type="button" data-value="SPLIT_5050">一人一半</button>
+          <button type="button" data-value="FOR_A">男孩自己</button>
+          <button type="button" data-value="FOR_B">女生自己</button>
+          <button type="button" data-value="HELP">幫對方俾</button>
+        </div></div>
+        <div class="settings-row"><span>預設貨幣</span><div class="settings-options" data-setting="currency">
+          <button type="button" data-value="">跟目前畫面</button>
+          <button type="button" data-value="JPY">¥ 日圓</button>
+          <button type="button" data-value="HKD">$ 港幣</button>
+          <button type="button" data-value="KRW">₩ 韓圜</button>
+        </div></div>
+        <div class="settings-row"><span>預設分類</span><div class="settings-options" data-setting="category">
+          <button type="button" data-value="餐飲-午餐">🍱 午餐</button>
+          <button type="button" data-value="餐飲">🍱 餐飲</button>
+          <button type="button" data-value="交通">🚃 交通</button>
+          <button type="button" data-value="購物">🛍️ 購物</button>
+          <button type="button" data-value="便利店">🏪 便利店</button>
+          <button type="button" data-value="雜項">🧺 雜項</button>
+        </div></div>
+        <div class="settings-row"><span>預設付款方式</span><div class="settings-options" data-setting="payment">
+          <button type="button" data-value="">💴 現金</button>
+          <button type="button" data-value="SUICA">🐧 Suica</button>
+          <button type="button" data-value="WOWPASS">💳 WOWPASS</button>
+        </div></div>
+        <p class="settings-note">揀 Suica 會自動用日圓，揀 WOWPASS 會自動用韓圜。</p>
+      </section>
+
+      <section class="settings-group">
+        <h4>💰 預算同匯率</h4>
+        <button type="button" class="btn btn-ghost btn-block" id="settings-open-budget">改每人預算／匯率</button>
+      </section>
+
+      <section class="settings-group">
+        <h4>🎨 顯示</h4>
+        <div class="settings-row"><span id="settings-theme-desc">目前：日間模式</span>
+          <button type="button" class="btn btn-cyber" id="settings-toggle-theme">切換主題</button></div>
+        <div class="settings-row"><span id="settings-assets-desc">貼圖同字體</span>
+          <button type="button" class="btn btn-ghost" id="settings-preload-assets">📦 重新加載</button></div>
+      </section>
+
+      <section class="settings-group">
+        <h4>☁️ 資料</h4>
+        <div class="settings-row"><span id="settings-endpoint-desc">資料來源</span>
+          <button type="button" class="btn btn-ghost" id="settings-open-endpoint">切換試算表</button></div>
+        <p class="settings-note">⚠️ 切換去測試試算表之後，記嘅數唔會入正式表，記得切返。</p>
+        <div class="settings-row"><span id="settings-queue-desc">離線待同步：0 筆</span>
+          <button type="button" class="btn btn-ghost" id="settings-clear-cache">清除本機快取</button></div>
+        <p class="settings-note">清除快取只清呢部電話嘅顯示快取，唔會刪試算表資料，亦唔會刪未同步嘅紀錄。</p>
+      </section>
     </div>
   </div>
 

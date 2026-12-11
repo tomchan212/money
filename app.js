@@ -1,4 +1,4 @@
-﻿/* ===== Configuration ===== */
+/* ===== Configuration ===== */
 const API_ENDPOINTS = {
   production: {
     label: '正式試算表',
@@ -8228,20 +8228,10 @@ function setupEventListeners() {
 
       els.expenseForm.reset();
       setFormDateValue('expense-date', todayISO());
-      $('#expense-category').value = '餐飲-午餐';
-      syncCategoryPicker($('#expense-category-picker'), '餐飲-午餐');
       setCategoryPickerOpen(getCategoryPickerWrap('expense-category'), false);
-      $('#expense-custom-category-row').classList.add('hidden');
       $('#expense-custom-category').value = '';
       clearAllExpensePartialExtras('expense');
-      const resetCurrency = currencyView === 'krw' ? 'KRW' : currencyView === 'hkd' ? 'HKD' : 'JPY';
-      setExpenseEssentials('expense', {
-        currency: resetCurrency,
-        payer: 'A',
-        split: 'SPLIT_5050',
-        payment: PAYMENT_CASH,
-      });
-      updateMoneyPrefix($('#expense-amount-prefix'), resetCurrency);
+      applySettingsToExpenseForm();
       showToast(
         `${uiIconHtml('success', 'btn')} 已新增${txsToCreate.length > 1 ? ` ${txsToCreate.length} 筆` : ''}`,
         'success'
@@ -8577,6 +8567,121 @@ function setupIconTapFeedback() {
   );
 }
 
+/* ===== Settings （設定） ===== */
+const SETTINGS_STORAGE_KEY = 'money-settings';
+const DEFAULT_SETTINGS = { payer: 'A', split: 'SPLIT_5050', currency: '', category: '餐飲-午餐', payment: '' };
+let appSettings = { ...DEFAULT_SETTINGS };
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) || '{}');
+    appSettings = { ...DEFAULT_SETTINGS, ...saved };
+  } catch (_) { appSettings = { ...DEFAULT_SETTINGS }; }
+  if (!['A', 'B'].includes(appSettings.payer)) appSettings.payer = 'A';
+  if (!['SPLIT_5050', 'FOR_A', 'FOR_B', 'HELP'].includes(appSettings.split)) appSettings.split = 'SPLIT_5050';
+  if (!['', 'JPY', 'HKD', 'KRW'].includes(appSettings.currency)) appSettings.currency = '';
+  if (!['', PAYMENT_SUICA, PAYMENT_WOWPASS].includes(appSettings.payment)) appSettings.payment = '';
+  return appSettings;
+}
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings)); } catch (_) {}
+}
+function resolveSettingsSplit() {
+  if (appSettings.split === 'HELP') return selfSplitForPayer(appSettings.payer === 'A' ? 'B' : 'A');
+  return appSettings.split;
+}
+function applySettingsToExpenseForm() {
+  const categoryInput = $('#expense-category');
+  if (categoryInput && appSettings.category) {
+    categoryInput.value = appSettings.category;
+    syncCategoryPicker($('#expense-category-picker'), appSettings.category);
+    $('#expense-custom-category-row')?.classList.add('hidden');
+  }
+  let currency = appSettings.currency
+    || (currencyView === 'krw' ? 'KRW' : currencyView === 'hkd' ? 'HKD' : 'JPY');
+  const payWallet = walletByPayment(appSettings.payment);
+  if (payWallet) currency = payWallet.currency;
+  setExpenseEssentials('expense', {
+    currency,
+    payer: appSettings.payer,
+    split: resolveSettingsSplit(),
+    payment: appSettings.payment,
+  });
+  applyExpenseCategoryConstraints('expense', {
+    onCurrencyChange: (c) => updateMoneyPrefix($('#expense-amount-prefix'), c),
+  });
+  updateMoneyPrefix($('#expense-amount-prefix'), $('#expense-currency')?.value || currency);
+}
+function syncSettingsUi() {
+  $$('#settings-modal .settings-options').forEach((group) => {
+    const key = group.dataset.setting;
+    group.querySelectorAll('button').forEach((btn) => {
+      const active = String(appSettings[key] ?? '') === btn.dataset.value;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  });
+  const themeDesc = $('#settings-theme-desc');
+  if (themeDesc) themeDesc.textContent = isCyberpunkTheme() ? '目前：賽博龐克深色' : '目前：日間模式';
+  const endpointDesc = $('#settings-endpoint-desc');
+  if (endpointDesc) endpointDesc.textContent = `資料來源：${getActiveEndpoint().label}`;
+  const queueDesc = $('#settings-queue-desc');
+  if (queueDesc) {
+    const pending = typeof OfflineQueue !== 'undefined' ? OfflineQueue.size() : 0;
+    queueDesc.textContent = `離線待同步：${pending} 筆`;
+  }
+  const assetsDesc = $('#settings-assets-desc');
+  if (assetsDesc) {
+    const ready = (() => { try { return ['20260802fullfont', ASSETS_PRELOAD_VERSION].includes(localStorage.getItem(ASSETS_PRELOADED_STORAGE_KEY)); } catch (_) { return false; } })();
+    assetsDesc.textContent = ready ? '貼圖同字體：已加載' : '貼圖同字體：未加載晒';
+  }
+}
+function setupSettings() {
+  loadSettings();
+  $('#btn-open-settings')?.addEventListener('click', () => {
+    syncSettingsUi();
+    openModal($('#settings-modal'));
+  });
+  $$('#settings-modal .settings-options button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.closest('.settings-options')?.dataset.setting;
+      if (!key) return;
+      appSettings[key] = btn.dataset.value;
+      saveSettings();
+      syncSettingsUi();
+      applySettingsToExpenseForm();
+      showToast('設定已儲存，記賬表單已更新', 'success');
+    });
+  });
+  $('#settings-open-budget')?.addEventListener('click', () => {
+    closeModal($('#settings-modal'));
+    openBudgetModal();
+  });
+  $('#settings-toggle-theme')?.addEventListener('click', () => { toggleTheme(); syncSettingsUi(); });
+  $('#settings-open-endpoint')?.addEventListener('click', () => {
+    closeModal($('#settings-modal'));
+    openSheetSwitcher();
+  });
+  $('#settings-preload-assets')?.addEventListener('click', async () => {
+    if (isAssetPreloading) return;
+    try {
+      await runAssetPreload({ force: true });
+      showToast('貼圖同字體已加載', 'success');
+    } catch (err) {
+      showToast('加載貼圖失敗，請再試', 'error');
+    }
+    syncSettingsUi();
+  });
+  $('#settings-clear-cache')?.addEventListener('click', () => {
+    if (!window.confirm('清除呢部電話嘅顯示快取？試算表資料同未同步紀錄唔會受影響。')) return;
+    [ASSETS_PRELOADED_STORAGE_KEY, CURRENCY_VIEW_STORAGE_KEY, REMAIN_DISPLAY_STORAGE_KEY].forEach((k) => {
+      try { localStorage.removeItem(k); } catch (_) {}
+    });
+    syncSettingsUi();
+    showToast('本機快取已清除', 'success');
+  });
+}
+
+
 async function init() {
   // Stickers may preload beside sync; the full font waits until after the first
   // spreadsheet fetch so a ~12MB download cannot stall sync on mobile.
@@ -8598,6 +8703,8 @@ async function init() {
   setupPersonSpendUI();
   setupParticleEffects();
   setupThemeToggle();
+  setupSettings();
+  applySettingsToExpenseForm();
   setupIconTapFeedback();
   setupModalSwipeDownClose();
 

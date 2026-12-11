@@ -8297,3 +8297,16 @@ html.theme-cyberpunk option {
     max-height: 85vh;
   }
 }
+
+/* ===== Settings ===== */
+.settings-content { max-height: 88dvh; overflow-y: auto; }
+.settings-hint, .settings-note { font-size: .9rem; opacity: .75; margin: .25rem 0 .75rem; }
+.settings-group { margin: 1rem 0; padding: .85rem; border-radius: 18px; background: rgba(255,117,140,.08); border: 1px solid rgba(255,117,140,.25); }
+.settings-group h4 { margin: 0 0 .6rem; }
+.settings-row { display: flex; flex-direction: column; gap: .45rem; margin: .7rem 0; }
+.settings-options { display: flex; flex-wrap: wrap; gap: .45rem; }
+.settings-options button { border: 1.5px solid rgba(255,117,140,.45); background: #fff; color: inherit; border-radius: 999px; padding: .45rem .8rem; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; }
+.settings-options button.active { background: linear-gradient(135deg,#ff758c,#ff7eb3); color: #fff; border-color: transparent; }
+html.theme-cyberpunk .settings-group { background: rgba(255,43,214,.08); border-color: rgba(0,246,255,.35); }
+html.theme-cyberpunk .settings-options button { background: rgba(10,10,30,.85); border-color: rgba(0,246,255,.45); }
+html.theme-cyberpunk .settings-options button.active { background: linear-gradient(135deg,#ff2bd6,#7a3cff); color: #fff; }
