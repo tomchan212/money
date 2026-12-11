@@ -7803,48 +7803,46 @@ function onRecordSyncComplete() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function focusExpenseAmountKeyboard() {
-  const panel = $('#tab-form');
-  const input = $('#expense-amount');
-  if (!input) return;
-
-  // Force layout after display:none → block so mobile browsers accept focus.
-  if (panel) void panel.offsetHeight;
-
-  input.focus({ preventScroll: false });
-  try {
-    const end = String(input.value || '').length;
-    input.setSelectionRange(end, end);
-  } catch (_) {}
-
-  // Some Android WebViews only open the soft keyboard after an explicit click.
-  try {
-    input.click();
-  } catch (_) {}
+function scrollPageToTop() {
+  const scrollables = [
+    document.scrollingElement,
+    document.documentElement,
+    document.body,
+    ...$$('.tab-panel'),
+  ].filter(Boolean);
+  const jump = () => {
+    scrollables.forEach((el) => {
+      try { el.scrollTop = 0; } catch (_) {}
+    });
+    window.scrollTo(0, 0);
+  };
+  jump();
+  requestAnimationFrame(jump);
+  setTimeout(jump, 50);
 }
 
 function setupTabs() {
   $$('.tab-btn').forEach((btn) => {
-    const openFormKeyboard = () => {
+    let lastTouchAt = 0;
+    const activate = () => {
       switchTab(btn.dataset.tab);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (btn.dataset.tab === 'form') {
-        // Must stay inside the user gesture — setTimeout prevents the native keyboard.
-        focusExpenseAmountKeyboard();
-      }
+      // Cancel auto-focus: tapping 記賬 must not open the amount keyboard.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      scrollPageToTop();
     };
-
-    // Prefer touchend on phones so focus stays inside the gesture that opened the tab.
     btn.addEventListener(
       'touchend',
       (e) => {
-        if (btn.dataset.tab !== 'form') return;
         if (e.cancelable) e.preventDefault();
-        openFormKeyboard();
+        lastTouchAt = Date.now();
+        activate();
       },
       { passive: false }
     );
-    btn.addEventListener('click', openFormKeyboard);
+    btn.addEventListener('click', () => {
+      if (Date.now() - lastTouchAt < 700) return;
+      activate();
+    });
   });
 }
 
