@@ -7827,6 +7827,7 @@ function setupTabs() {
   $$('.tab-btn').forEach((btn) => {
     const openFormKeyboard = () => {
       switchTab(btn.dataset.tab);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       if (btn.dataset.tab === 'form') {
         // Must stay inside the user gesture — setTimeout prevents the native keyboard.
         focusExpenseAmountKeyboard();
