@@ -17,6 +17,8 @@ const SyncManager = (function () {
     hooks = h || {};
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) scheduleSync(); });
+    window.addEventListener('pageshow', scheduleSync);
     OfflineQueue.onChange(() => refreshStatus());
     refreshStatus();
   }
@@ -235,7 +237,11 @@ const SyncManager = (function () {
     reinitEndpoint,
     scheduleSync,
     processQueue,
-    flushQueue: processQueue,
+    flushQueue: () => {
+      const head = OfflineQueue.peek();
+      if (head && head.nextRetryAt) { head.nextRetryAt = 0; OfflineQueue.updateHead(head); }
+      return processQueue();
+    },
     isSyncing: () => isSyncing,
     isNetworkOnline,
   };

@@ -6705,8 +6705,10 @@ function closeModal(modal) {
     content.style.transform = '';
     content.classList.remove('is-swipe-closing');
   }
+  if (modal.contains(document.activeElement)) document.activeElement.blur();
   modal.classList.add('hidden');
   modal.style.zIndex = '';
+  if (typeof updateKeyboardOffset === 'function') updateKeyboardOffset();
   openModalCount = Math.max(0, openModalCount - 1);
   if (openModalCount === 0) document.body.style.overflow = '';
 }

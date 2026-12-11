@@ -24,6 +24,7 @@ textarea {
 }
 
 :root {
+  color-scheme: light;
   --pink-start: #ff758c;
   --pink-end: #ff7eb3;
   --rose-light: #fff0f3;
@@ -82,7 +83,8 @@ body {
   line-height: 1.5;
   min-height: 100vh;
   overscroll-behavior-y: contain;
-  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  overflow-x: clip;
+  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
   transition: background 0.25s ease, color 0.25s ease;
 }
 
@@ -2787,7 +2789,7 @@ button.wowpass-wallet-card:focus-visible {
 .settlement-explain + .settlement-explain {
   margin-top: 0.875rem;
   padding-top: 0.875rem;
-  border-top: 1px dashed var(--border-light);
+  border-top: 1px dashed var(--border-soft, #efe6ea);
 }
 
 .explain-currency-label {
@@ -3994,7 +3996,7 @@ button.wowpass-wallet-card:focus-visible {
 }
 
 .btn-edit-icon {
-  font-size: var(--emoji-size);
+  font-size: 1.1rem;
   line-height: 1;
 }
 
@@ -5302,7 +5304,8 @@ button.wowpass-wallet-card:focus-visible {
   padding: 0.45rem 0.35rem;
   border: 1.5px solid #ece6e9;
   border-radius: var(--radius-sm);
-  font-size: 0.82rem;
+  font-size: 1rem;
+  min-height: 2.75rem;
   font-family: inherit;
   background: #fff;
   text-align: center;
@@ -5445,7 +5448,8 @@ button.wowpass-wallet-card:focus-visible {
   max-height: min(90dvh, calc(var(--vv-height, 100dvh) - 0.5rem));
   overflow-y: auto;
   border-radius: var(--radius) var(--radius) 0 0;
-  padding: 1.25rem;
+  padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
   box-shadow: 0 -8px 40px rgba(0, 0, 0, 0.15);
   animation: slideUp 0.3s ease;
   touch-action: pan-y;
@@ -5582,7 +5586,7 @@ button.wowpass-wallet-card:focus-visible {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--keyboard-offset, 0px) + 5.75rem + env(safe-area-inset-bottom, 0px));
   display: flex;
   justify-content: flex-end;
   padding: 0 1rem 0.75rem;
@@ -6518,10 +6522,10 @@ button.person-spend-cat-row:focus-visible {
 .person-spend-filters .form-icon-field > select,
 .person-spend-filters select {
   width: 100%;
-  min-height: 1.85rem;
-  height: 1.85rem;
+  min-height: 2.75rem;
+  height: 2.75rem;
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.2;
   padding: 0.15rem 0.4rem;
