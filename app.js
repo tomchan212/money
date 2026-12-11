@@ -96,22 +96,24 @@ const CATEGORY_EMOJI = {
   借錢: '💸',
 };
 
+function embeddedSticker(key, fallback) { return (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS[key]) || fallback; }
+
 const CATEGORY_ICONS = {
-  餐飲: 'icons/meal.png',
-  '餐飲-早餐': 'icons/breakfast.png',
-  '餐飲-午餐': 'icons/lunch.png',
-  '餐飲-晚餐': 'icons/dinner.png',
-  交通: 'icons/transport.png',
-  住宿: 'icons/hotel.png',
-  購物: 'icons/shopping.png',
-  景點: 'icons/ticket.png',
-  便利店: 'icons/convenience.png',
-  雜項: 'icons/misc.png',
-  [SUICA_ADJUST_CATEGORY]: 'icons/transport.png',
+  餐飲: embeddedSticker('meal', 'icons/meal.png'),
+  '餐飲-早餐': embeddedSticker('breakfast', 'icons/breakfast.png'),
+  '餐飲-午餐': embeddedSticker('lunch', 'icons/lunch.png'),
+  '餐飲-晚餐': embeddedSticker('dinner', 'icons/dinner.png'),
+  交通: embeddedSticker('transport', 'icons/transport.png'),
+  住宿: embeddedSticker('hotel', 'icons/hotel.png'),
+  購物: embeddedSticker('shopping', 'icons/shopping.png'),
+  景點: embeddedSticker('ticket', 'icons/ticket.png'),
+  便利店: embeddedSticker('convenience', 'icons/convenience.png'),
+  雜項: embeddedSticker('misc', 'icons/misc.png'),
+  [SUICA_ADJUST_CATEGORY]: embeddedSticker('transport', 'icons/transport.png'),
   [SUICA_CATEGORY]: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.suica) || 'icons/suica.png',
   [WOWPASS_CATEGORY]: (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.wowpass) || 'icons/wowpass.png',
-  還錢: 'icons/repayment.png',
-  借錢: 'icons/expense.png',
+  還錢: embeddedSticker('repayment', 'icons/repayment.png'),
+  借錢: embeddedSticker('loan', 'icons/expense.png'),
 };
 
 const CATEGORY_CHART_COLORS = {
@@ -202,8 +204,8 @@ const UI_ICON_CACHE = '20261211krw';
 const UI_ICONS = {
   creditCard: 'icons/credit-card.png',
   savings: 'icons/savings.png',
-  expense: 'icons/expense.png',
-  budget: 'icons/budget.png',
+  expense: embeddedSticker('loan', 'icons/expense.png'),
+  budget: embeddedSticker('budget', 'icons/budget.png'),
   date: 'icons/date.png',
   tag: 'icons/tag.png',
   notes: 'icons/notes.png',
@@ -225,7 +227,11 @@ const UI_ICONS = {
   sortTime: 'icons/sort-time.png',
   list: 'icons/list.png',
   helpPay: 'icons/help-pay.png',
-  addRecord: 'icons/add-record.png',
+  addRecord: embeddedSticker('addRecord', 'icons/add-record.png'),
+  record: embeddedSticker('record', 'icons/add-record.png'),
+  custom: embeddedSticker('custom', 'icons/edit.png'),
+  repayment: embeddedSticker('repayment', 'icons/repayment.png'),
+  loan: embeddedSticker('loan', 'icons/expense.png'),
 };
 
 const PERSON = {
@@ -1580,7 +1586,7 @@ function getCategoryPickerLabel(value) {
 
 function buildCategoryPickerCard(item) {
   const iconHtml = item.custom
-    ? uiIconHtml('edit', 'label')
+    ? uiIconHtml('custom', 'picker')
     : item.emoji
       ? `<span class="category-picker-emoji" aria-hidden="true">${item.emoji}</span>`
       : categoryIconHtml(item.value, 'picker') ||
@@ -1617,7 +1623,7 @@ function syncCategoryPickerTrigger(wrapEl, value) {
   textEl.textContent = label;
 
   if (item?.custom || value === CUSTOM_CATEGORY) {
-    iconEl.innerHTML = uiIconHtml('edit', 'label');
+    iconEl.innerHTML = uiIconHtml('custom', 'label');
   } else if (item?.emoji) {
     iconEl.innerHTML = `<span class="category-picker-emoji" aria-hidden="true">${item.emoji}</span>`;
   } else {
@@ -1679,8 +1685,29 @@ function setupCategoryPicker(categoryInputId, customRowId, customInputId, { onCh
   setCategoryPickerOpen(wrapEl, false);
 
   triggerEl.addEventListener('click', () => {
-    const willOpen = pickerEl.classList.contains('hidden');
-    setCategoryPickerOpen(wrapEl, willOpen);
+    // 一粒大掣開卡揀分類（同貨幣卡一樣），入面大貼圖圈圈
+    const items = CATEGORY_PICKER_GROUPS.flatMap((g) => g.items);
+    openBigSelector({
+      title: '揀分類',
+      current: categoryInput.value,
+      options: items.map((item) => ({
+        value: item.value,
+        label: item.label,
+        iconHtml: item.custom
+          ? uiIconHtml('custom', 'picker')
+          : categoryIconHtml(item.value, 'picker') ||
+            `<span class="big-selector-emoji" aria-hidden="true">${getCategoryEmoji(item.value)}</span>`,
+      })),
+      onPick: (value) => {
+        categoryInput.value = value;
+        syncCategoryPicker(pickerEl, categoryInput.value);
+        const isCustom = categoryInput.value === CUSTOM_CATEGORY;
+        row.classList.toggle('hidden', !isCustom);
+        setCategoryPickerOpen(wrapEl, false);
+        if (isCustom) input.focus();
+        if (onChange) onChange(categoryInput.value);
+      },
+    });
   });
 
   pickerEl.addEventListener('click', (e) => {
@@ -1702,7 +1729,7 @@ function filterItemIconHtml(item, size = 'picker') {
     return uiIconHtml('success', uiSize);
   }
   if (item.custom) {
-    return uiIconHtml('edit', uiSize);
+    return uiIconHtml('custom', uiSize);
   }
   if (item.split) {
     return (
@@ -1806,8 +1833,24 @@ function setupFilterIconPicker(inputId, itemsOrGroups, onChange) {
   setCategoryPickerOpen(wrapEl, false);
 
   triggerEl.addEventListener('click', () => {
-    const willOpen = pickerEl.classList.contains('hidden');
-    setCategoryPickerOpen(wrapEl, willOpen);
+    const items = Array.isArray(itemsOrGroups) && itemsOrGroups[0]?.items
+      ? itemsOrGroups.flatMap((g) => g.items)
+      : itemsOrGroups;
+    openBigSelector({
+      title: '揀分類',
+      current: inputEl.value,
+      options: items.map((item) => ({
+        value: item.value,
+        label: item.label,
+        iconHtml: filterItemIconHtml(item, 'picker'),
+      })),
+      onPick: (value) => {
+        inputEl.value = value;
+        syncFilterPicker(wrapEl, itemsOrGroups, inputEl.value);
+        setCategoryPickerOpen(wrapEl, false);
+        onChange?.(inputEl.value);
+      },
+    });
   });
 
   pickerEl.addEventListener('click', (e) => {

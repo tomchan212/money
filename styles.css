@@ -7432,3 +7432,22 @@ button,
   display: inline-flex;
   align-items: center;
 }
+
+/* category sticker concept: 分類同記錄掣水彩貼圖，大啲易撳 */
+.category-picker { grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 0.55rem; }
+.category-picker-card { min-height: 5.5rem; padding: 0.55rem 0.3rem 0.45rem; border-radius: 1rem; }
+.category-picker-icon, .category-picker-icon .ui-icon, .category-picker-icon .category-icon { width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem; }
+.category-icon-picker { width: 3rem; height: 3rem; }
+.category-picker-label { font-size: 0.78rem; }
+.category-picker-trigger { min-height: 3.25rem; }
+.category-picker-trigger-icon .category-icon, .category-picker-trigger-icon .ui-icon { width: 2.2rem; height: 2.2rem; min-width: 2.2rem; min-height: 2.2rem; }
+.ui-icon-record-btn { width: 2rem; height: 2rem; min-width: 2rem; min-height: 2rem; vertical-align: -0.55em; margin-right: 0.25rem; }
+.btn-record-sticker { min-height: 3.5rem; font-size: 1.05rem; }
+#btn-open-loan, #btn-edit-budget, #btn-open-repay { min-height: 2.75rem; }
+#btn-open-loan .ui-icon, #btn-edit-budget .ui-icon, #btn-open-repay .category-icon { width: 1.9em; height: 1.9em; min-width: 1.9em; min-height: 1.9em; vertical-align: -0.55em; }
+.settings-options button .ui-icon-label { width: 1.9em; height: 1.9em; min-width: 1.9em; min-height: 1.9em; vertical-align: -0.55em; }
+
+/* big-selector category sticker: 分類卡入面大貼圖 */
+.big-selector-circle .category-icon-picker, .big-selector-circle .ui-icon-picker { width: 3.6rem; height: 3.6rem; min-width: 3.6rem; min-height: 3.6rem; object-fit: contain; }
+.modal-content-big-selector { max-height: min(86dvh, 720px); overflow-y: auto; }
+.category-picker-trigger { width: 100%; }

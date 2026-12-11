@@ -16,11 +16,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261212debug3">
-  <script src="offlineQueue.js?v=20261212debug3" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261212stickers1">
+  <script src="offlineQueue.js?v=20261212stickers1" defer></script>
   <script src="syncManager.js?v=20260809syncfix" defer></script>
-  <script src="embedded-icons.js?v=20261212debug3" defer></script>
-  <script src="app.js?v=20261212debug3" defer></script>
+  <script src="embedded-icons.js?v=20261212stickers1" defer></script>
+  <script src="app.js?v=20261212stickers1" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -45,7 +45,7 @@
         <img class="flying-money-icon flying-money-icon-1" src="icons/jpy.png?v=20260730dc" alt="">
         <img class="flying-money-icon flying-money-icon-2" src="icons/hkd.png?v=20260730dc" alt="">
         <img class="flying-money-icon flying-money-icon-3" src="icons/savings.png" alt="">
-        <img class="flying-money-icon flying-money-icon-4" src="icons/expense.png" alt="">
+        <img class="flying-money-icon flying-money-icon-4" data-embedded-icon="loan" src="icons/expense.png" alt="">
       </div>
       <div class="flying-money-core">
         <img src="icons/theme.png?v=20260730df" alt="" decoding="async">
@@ -77,7 +77,7 @@
         <img class="flying-money-icon flying-money-icon-1" src="icons/jpy.png?v=20260730dc" alt="">
         <img class="flying-money-icon flying-money-icon-2" src="icons/hkd.png?v=20260730dc" alt="">
         <img class="flying-money-icon flying-money-icon-3" src="icons/savings.png" alt="">
-        <img class="flying-money-icon flying-money-icon-4" src="icons/expense.png" alt="">
+        <img class="flying-money-icon flying-money-icon-4" data-embedded-icon="loan" src="icons/expense.png" alt="">
       </div>
       <div class="flying-money-core">
         <img src="icons/exchange.png?v=20260730dc" alt="" decoding="async">
@@ -100,7 +100,7 @@
       <section class="card form-card">
         <div class="home-spent-bar">
           <div class="home-spent-header">
-            <div class="home-spent-title"><img class="ui-icon ui-icon-label" src="icons/expense.png" alt="" aria-hidden="true" decoding="async"> 目前用咗</div>
+            <div class="home-spent-title"><img class="ui-icon ui-icon-label" data-embedded-icon="loan" src="icons/expense.png" alt="" aria-hidden="true" decoding="async"> 目前用咗</div>
             <button type="button" class="currency-view-trigger" data-open-currency-view aria-haspopup="dialog" aria-label="揀幣別：JPY"><span class="currency-view-trigger-icon"></span><span class="currency-view-trigger-label">JPY</span><span class="currency-view-trigger-chevron" aria-hidden="true">▾</span></button>
           </div>
           <div class="currency-section" data-currency-panel="jpy">
@@ -308,7 +308,7 @@
           <p class="form-hint" id="expense-split-hint" aria-live="polite"></p>
         </div>
 
-        <button type="submit" class="btn btn-primary btn-block" id="expense-submit-btn">記錄俾錢</button>
+        <button type="submit" class="btn btn-primary btn-block btn-record-sticker" id="expense-submit-btn"><img class="ui-icon ui-icon-record-btn" data-embedded-icon="record" src="icons/record.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 記錄俾錢</button>
       </form>
       </section>
     </div>
@@ -319,8 +319,8 @@
         <div class="section-header">
           <h2><img class="ui-icon ui-icon-title" src="icons/savings.png" alt="" aria-hidden="true" decoding="async"> 預算與花費總覽</h2>
           <div class="section-header-actions">
-            <button type="button" class="btn btn-loan btn-sm" id="btn-open-loan" aria-label="記錄借錢（現金）"><img class="ui-icon ui-icon-btn" src="icons/expense.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 借錢</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-edit-budget"><img class="ui-icon ui-icon-btn" src="icons/budget.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 改預算</button>
+            <button type="button" class="btn btn-loan btn-sm" id="btn-open-loan" aria-label="記錄借錢（現金）"><img class="ui-icon ui-icon-btn" data-embedded-icon="loan" src="icons/expense.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 借錢</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-edit-budget"><img class="ui-icon ui-icon-btn" data-embedded-icon="budget" src="icons/budget.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 改預算</button>
           </div>
         </div>
 
@@ -512,14 +512,14 @@
             </div>
           </div>
           <div class="settlement-actions hidden" id="settlement-actions">
-            <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-open-repay"><img class="category-icon category-icon-btn" src="icons/repayment.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 記錄還錢</button>
+            <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-open-repay"><img class="category-icon category-icon-btn" data-embedded-icon="repayment" src="icons/repayment.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 記錄還錢</button>
           </div>
         </div>
 
         <details class="settlement-explain-details" id="settlement-explain-details">
           <summary class="settlement-explain-summary">
             <span class="explain-open-btn">
-              <img class="ui-icon explain-open-btn-icon" src="icons/budget.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
+              <img class="ui-icon explain-open-btn-icon" data-embedded-icon="budget" src="icons/budget.png" alt="" aria-hidden="true" loading="lazy" decoding="async">
               <span id="settlement-explain-preview">打開睇睇</span>
             </span>
             <span class="sr-only">點計出嚟？</span>
@@ -590,7 +590,7 @@
                   aria-pressed="false"
                   aria-label="樣嘢點計：全部"
                 >
-                  <span class="filter-quick-chip-icon" id="filter-split-chip-icon"><img class="ui-icon ui-icon-md" src="icons/expense.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
+                  <span class="filter-quick-chip-icon" id="filter-split-chip-icon"><img class="ui-icon ui-icon-md" data-embedded-icon="loan" src="icons/expense.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></span>
                   <span class="filter-quick-chip-label" id="filter-split-chip-label">樣嘢點計</span>
                 </button>
                 <input type="hidden" id="filter-split" value="">
@@ -725,7 +725,7 @@
       <span>總覽</span>
     </button>
     <button type="button" class="tab-btn active" data-tab="form" role="tab" aria-selected="true" aria-controls="tab-form">
-      <span class="tab-icon"><img class="ui-icon ui-icon-tab" src="icons/add-record.png?v=20260730de" alt="" loading="lazy" decoding="async"></span>
+      <span class="tab-icon"><img class="ui-icon ui-icon-tab" data-embedded-icon="addRecord" src="icons/add-record.png?v=20260730de" alt="" loading="lazy" decoding="async"></span>
       <span>記賬</span>
     </button>
     <button type="button" class="tab-btn" data-tab="list" role="tab" aria-selected="false" aria-controls="tab-list">
@@ -743,7 +743,7 @@
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="repay-modal-title"><img class="category-icon category-icon-inline" src="icons/repayment.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 記錄還錢</h3>
+        <h3 id="repay-modal-title"><img class="category-icon category-icon-inline" data-embedded-icon="repayment" src="icons/repayment.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 記錄還錢</h3>
         <button type="button" class="modal-close" data-close-modal aria-label="關閉">&times;</button>
       </div>
       <form id="repay-form">
@@ -803,7 +803,7 @@
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="loan-modal-title"><img class="category-icon category-icon-inline" src="icons/expense.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 記錄借錢</h3>
+        <h3 id="loan-modal-title"><img class="category-icon category-icon-inline" data-embedded-icon="loan" src="icons/expense.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 記錄借錢</h3>
         <button type="button" class="modal-close" data-close-modal aria-label="關閉">&times;</button>
       </div>
       <form id="loan-form">
@@ -853,7 +853,7 @@
             <input type="text" id="loan-note" placeholder="例：現金、PayMe、應急">
           </div>
         </div>
-        <button type="submit" class="btn btn-primary btn-block" id="loan-submit-btn">確認借錢 <img class="ui-icon ui-icon-btn" src="icons/expense.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
+        <button type="submit" class="btn btn-primary btn-block" id="loan-submit-btn">確認借錢 <img class="ui-icon ui-icon-btn" data-embedded-icon="loan" src="icons/expense.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
       </form>
     </div>
   </div>
@@ -1014,7 +1014,7 @@
     <div class="modal-backdrop" data-close-modal></div>
     <div class="modal-content">
       <div class="modal-header">
-        <h3 id="budget-modal-title"><img class="ui-icon ui-icon-title" src="icons/budget.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 修改初始預算</h3>
+        <h3 id="budget-modal-title"><img class="ui-icon ui-icon-title" data-embedded-icon="budget" src="icons/budget.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 修改初始預算</h3>
         <button type="button" class="modal-close" data-close-modal aria-label="關閉">&times;</button>
       </div>
       <form id="budget-form">
@@ -1559,12 +1559,12 @@
           <button type="button" data-value="KRW">₩ 韓圜</button>
         </div></div>
         <div class="settings-row"><span>預設分類</span><div class="settings-options" data-setting="category">
-          <button type="button" data-value="餐飲-午餐">🍱 午餐</button>
-          <button type="button" data-value="餐飲">🍱 餐飲</button>
-          <button type="button" data-value="交通">🚃 交通</button>
-          <button type="button" data-value="購物">🛍️ 購物</button>
-          <button type="button" data-value="便利店">🏪 便利店</button>
-          <button type="button" data-value="雜項">🧺 雜項</button>
+          <button type="button" data-value="餐飲-午餐"><img class="ui-icon ui-icon-label" data-embedded-icon="lunch" src="icons/lunch.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 午餐</button>
+          <button type="button" data-value="餐飲"><img class="ui-icon ui-icon-label" data-embedded-icon="meal" src="icons/meal.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 餐飲</button>
+          <button type="button" data-value="交通"><img class="ui-icon ui-icon-label" data-embedded-icon="transport" src="icons/transport.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 交通</button>
+          <button type="button" data-value="購物"><img class="ui-icon ui-icon-label" data-embedded-icon="shopping" src="icons/shopping.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 購物</button>
+          <button type="button" data-value="便利店"><img class="ui-icon ui-icon-label" data-embedded-icon="convenience" src="icons/convenience.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 便利店</button>
+          <button type="button" data-value="雜項"><img class="ui-icon ui-icon-label" data-embedded-icon="misc" src="icons/misc.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 雜項</button>
         </div></div>
         <div class="settings-row"><span>預設付款方式</span><div class="settings-options" data-setting="payment">
           <button type="button" data-value="">💴 現金</button>
@@ -1576,7 +1576,7 @@
 
       <section class="settings-group">
         <h4>💰 預算同匯率</h4>
-        <button type="button" class="btn btn-ghost btn-block" id="settings-open-budget">改每人預算／匯率</button>
+        <button type="button" class="btn btn-ghost btn-block" id="settings-open-budget"><img class="ui-icon ui-icon-btn" data-embedded-icon="budget" src="icons/budget.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 改每人預算／匯率</button>
       </section>
 
       <section class="settings-group">
