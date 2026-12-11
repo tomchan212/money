@@ -21,7 +21,6 @@ const API_ENDPOINTS = {
 };
 
 const API_STORAGE_KEY = 'money-api-endpoint';
-const THEME_STORAGE_KEY = 'money-theme';
 const LIST_DETAIL_STORAGE_KEY = 'money-list-detail-expanded';
 const REMAIN_DISPLAY_STORAGE_KEY = 'money-remain-display';
 const EXCHANGE_RATE_STORAGE_KEY = 'money-exchange-rate-jpy-hkd';
@@ -33,9 +32,7 @@ const APP_FONT_FAMILY = 'Canva Handwriting Style TC';
 const APP_FONT_URL = 'fonts/CanvaHandwritingStyleTC.woff2';
 const APP_FONT_FALLBACK_URL = 'fonts/CanvaHandwritingStyleTC.ttf';
 let appFontLoadPromise = null;
-const PARTICLE_COLORS_LIGHT = ['#ff758c', '#ff7eb3', '#ffc2d1', '#fff0f3', '#f7c948', '#ffffff'];
-const PARTICLE_COLORS_CYBER = ['#ff2bd6', '#00f6ff', '#7a3cff', '#39ff14', '#ffffff', '#ff9f1c'];
-let PARTICLE_COLORS = PARTICLE_COLORS_LIGHT;
+const PARTICLE_COLORS = ['#ff758c', '#ff7eb3', '#ffc2d1', '#fff0f3', '#f7c948', '#ffffff'];
 
 function resolveApiEndpoint() {
   const saved = localStorage.getItem(API_STORAGE_KEY);
@@ -3064,50 +3061,6 @@ function getOtherEndpointKey() {
   return apiEndpointKey === 'tester' ? 'production' : 'tester';
 }
 
-function isCyberpunkTheme() {
-  return document.documentElement.classList.contains('theme-cyberpunk');
-}
-
-function updateThemeControls() {
-  const cyber = isCyberpunkTheme();
-  const btn = $('#btn-toggle-theme');
-  const desc = $('#theme-switcher-desc');
-  if (btn) {
-    btn.innerHTML = cyber
-      ? `${uiIconHtml('list', 'btn')} 切回日間模式`
-      : `${uiIconHtml('list', 'btn')} 啟用賽博龐克`;
-    btn.setAttribute('aria-pressed', cyber ? 'true' : 'false');
-  }
-  if (desc) {
-    desc.textContent = cyber ? '目前：賽博龐克深色模式' : '目前：日間模式';
-  }
-  PARTICLE_COLORS = cyber ? PARTICLE_COLORS_CYBER : PARTICLE_COLORS_LIGHT;
-}
-
-function applyTheme(theme) {
-  const cyber = theme === 'cyberpunk';
-  document.documentElement.classList.toggle('theme-cyberpunk', cyber);
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, cyber ? 'cyberpunk' : 'light');
-  } catch (_) {}
-  updateThemeControls();
-}
-
-function toggleTheme() {
-  applyTheme(isCyberpunkTheme() ? 'light' : 'cyberpunk');
-  showToast(
-    isCyberpunkTheme()
-      ? `${uiIconHtml('list', 'btn')} 已切換賽博龐克模式`
-      : `${uiIconHtml('theme', 'btn')} 已切回日間模式`,
-    'success'
-  );
-}
-
-function setupThemeToggle() {
-  applyTheme(localStorage.getItem(THEME_STORAGE_KEY) === 'cyberpunk' ? 'cyberpunk' : 'light');
-  $('#btn-toggle-theme')?.addEventListener('click', toggleTheme);
-}
-
 function openSheetSwitcher() {
   const otherKey = getOtherEndpointKey();
   const current = getActiveEndpoint();
@@ -3151,7 +3104,6 @@ function openSheetSwitcher() {
     clearHint.innerHTML = `清空<strong>目前「${escapeHtml(current.label)}」</strong>試算表嘅全部消費／還錢紀錄（預算保留）。刪除後無法復原。`;
   }
 
-  updateThemeControls();
   openModal($('#sheet-switcher-modal'));
 }
 
@@ -6671,6 +6623,53 @@ function updateExpenseSplitHint(prefix = 'expense') {
   hint.innerHTML = base;
 }
 
+
+/* ===== 鍵盤避讓：彈窗推上去，唔好俾 iPhone 鍵盤遮住 =====
+   部分係／部分一人一半等所有底部彈窗共用 .modal，統一喺呢度處理：
+   visualViewport 縮細 = 鍵盤彈出，計出鍵盤高度寫入 --keyboard-offset，
+   .modal 用 padding-bottom 推高成個彈窗；鍵盤收起自動還原。 */
+function updateKeyboardOffset() {
+  const vv = window.visualViewport;
+  const root = document.documentElement;
+  if (!vv) return;
+  root.style.setProperty('--vv-height', `${Math.round(vv.height)}px`);
+  const active = document.activeElement;
+  const inModal = active && active.closest && active.closest('.modal') &&
+    /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName);
+  let keyboard = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  if (!inModal || keyboard < 80) keyboard = 0;
+  root.style.setProperty('--keyboard-offset', `${Math.round(keyboard)}px`);
+  if (keyboard > 0 && inModal) {
+    const content = active.closest('.modal-content');
+    if (content) {
+      const inputRect = active.getBoundingClientRect();
+      const contentRect = content.getBoundingClientRect();
+      if (inputRect.bottom > contentRect.bottom - 8 || inputRect.top < contentRect.top) {
+        active.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    }
+  }
+}
+
+function setupKeyboardAvoidance() {
+  const vv = window.visualViewport;
+  if (vv) {
+    vv.addEventListener('resize', updateKeyboardOffset);
+    vv.addEventListener('scroll', updateKeyboardOffset);
+  }
+  window.addEventListener('resize', updateKeyboardOffset);
+  document.addEventListener('focusin', () => {
+    updateKeyboardOffset();
+    setTimeout(updateKeyboardOffset, 60);
+    setTimeout(updateKeyboardOffset, 320);
+  });
+  document.addEventListener('focusout', () => {
+    setTimeout(updateKeyboardOffset, 60);
+    setTimeout(updateKeyboardOffset, 320);
+  });
+  updateKeyboardOffset();
+}
+
 /* ===== Modals ===== */
 const MODAL_BASE_Z = 1000;
 const MODAL_SWIPE_DOWN_TRIGGER_DY = 96;
@@ -6685,6 +6684,7 @@ function openModal(modal) {
   }
   modal.style.zIndex = String(MODAL_BASE_Z + openModalCount * 10);
   modal.classList.remove('hidden');
+  updateKeyboardOffset();
 }
 
 function closeModal(modal) {
@@ -8622,8 +8622,6 @@ function syncSettingsUi() {
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
   });
-  const themeDesc = $('#settings-theme-desc');
-  if (themeDesc) themeDesc.textContent = isCyberpunkTheme() ? '目前：賽博龐克深色' : '目前：日間模式';
   const endpointDesc = $('#settings-endpoint-desc');
   if (endpointDesc) endpointDesc.textContent = `資料來源：${getActiveEndpoint().label}`;
   const queueDesc = $('#settings-queue-desc');
@@ -8660,7 +8658,6 @@ function setupSettings() {
     closeModal($('#settings-modal'));
     openBudgetModal();
   });
-  $('#settings-toggle-theme')?.addEventListener('click', () => { toggleTheme(); syncSettingsUi(); });
   $('#settings-open-endpoint')?.addEventListener('click', () => {
     closeModal($('#settings-modal'));
     openSheetSwitcher();
@@ -8792,7 +8789,7 @@ async function init() {
   setupEventListeners();
   setupPersonSpendUI();
   setupParticleEffects();
-  setupThemeToggle();
+  setupKeyboardAvoidance();
   setupSettings();
   applySettingsToExpenseForm();
   setupIconTapFeedback();

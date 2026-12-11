@@ -11,11 +11,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211nav1">
+  <link rel="stylesheet" href="styles.css?v=20261211light1">
   <script src="offlineQueue.js?v=20260730oq2" defer></script>
   <script src="syncManager.js?v=20260809syncfix" defer></script>
   <script src="embedded-icons.js?v=20261211fix1" defer></script>
-  <script src="app.js?v=20261211nav1" defer></script>
+  <script src="app.js?v=20261211light1" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -32,7 +32,7 @@
     <span class="pull-refresh-text">下拉重新加載</span>
   </div>
 
-  <!-- Overlays must stay outside .app-container so cyberpunk stacking works -->
+  <!-- Overlays must stay outside .app-container so stacking works -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   <div id="asset-preload-overlay" class="asset-preload-overlay" role="status" aria-live="polite" aria-label="加載貼圖同字體中">
     <div class="submit-loading-stage" aria-hidden="true">
@@ -1527,15 +1527,6 @@
       <p id="sheet-switcher-message" class="sheet-switcher-message">—</p>
       <p id="sheet-switcher-hint" class="sheet-switcher-hint">測試試算表可用來驗證功能，唔會影響正式資料。</p>
       <a id="sheet-switcher-link" class="sheet-switcher-link hidden" href="#" target="_blank" rel="noopener noreferrer"></a>
-      <div class="theme-switcher-row">
-        <div class="theme-switcher-copy">
-          <div class="theme-switcher-title">🌃 顯示模式</div>
-          <div class="theme-switcher-desc" id="theme-switcher-desc">目前：日間模式</div>
-        </div>
-        <button type="button" class="btn btn-cyber" id="btn-toggle-theme" aria-pressed="false">
-          <img class="ui-icon ui-icon-btn" src="icons/list.png?v=20260730df" alt="" aria-hidden="true" loading="lazy" decoding="async"> 啟用賽博龐克
-        </button>
-      </div>
       <div class="sheet-danger-zone">
         <div class="sheet-danger-title">危險操作</div>
         <p class="sheet-danger-hint" id="sheet-clear-hint">清空<strong>目前連線</strong>試算表嘅全部消費／還錢紀錄（預算保留）。刪除後無法復原。</p>
@@ -1599,8 +1590,6 @@
 
       <section class="settings-group">
         <h4>🎨 顯示</h4>
-        <div class="settings-row"><span id="settings-theme-desc">目前：日間模式</span>
-          <button type="button" class="btn btn-cyber" id="settings-toggle-theme">切換主題</button></div>
         <div class="settings-row"><span id="settings-assets-desc">貼圖同字體</span>
           <button type="button" class="btn btn-ghost" id="settings-preload-assets">📦 重新加載</button></div>
       </section>
@@ -1620,11 +1609,7 @@
   <canvas id="particle-canvas" class="particle-canvas" aria-hidden="true"></canvas>
 
   <script>
-    try {
-      if (localStorage.getItem('money-theme') === 'cyberpunk') {
-        document.documentElement.classList.add('theme-cyberpunk');
-      }
-    } catch (_) {}
+    try { localStorage.removeItem('money-theme'); } catch (_) {}
   </script>
 </body>
 </html>
