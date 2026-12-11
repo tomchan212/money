@@ -3,7 +3,7 @@ const API_ENDPOINTS = {
   production: {
     label: '正式試算表',
     // 部署 apps-script/Code.production.gs 後，把 URL 貼這裡
-    url: 'https://script.google.com/macros/s/AKfycbxC_nylccOpfsamVmhDfoCBUQ-zkHy2HBhTHhsRTnVg1TEUdbhnaCk_pKPJdVl9RzTs4g/exec',
+    url: 'https://script.google.com/macros/s/AKfycbylQXfSjuXhTedSQo67F9-JuaHHn6IWqj_m--F7rUn2mvtDKk3yTm93sEhjq-goHtCuxw/exec',
     spreadsheetId: '1zOCbb5gvBsom2p7KVSjFx3-SVyN6G5wQFBvI4cOWWh0',
     sheetGid: '48656539',
     spreadsheetUrl:
