@@ -317,11 +317,9 @@ html.assets-booting body {
   transform: scale(1.08);
 }
 
-/* 設定分頁：齒輪 emoji 扮貼圖高度，同其他三格圖示對齊 */
-.tab-btn .tab-icon-gear {
-  font-size: 1.85rem;
-  filter: drop-shadow(0 2px 3px rgba(255, 117, 140, 0.35));
-}
+/* 設定／同步水彩貼圖圖示 */
+.ui-icon-sync { width: 1.35em; height: 1.35em; vertical-align: -0.35em; object-fit: contain; }
+.sync-status .ui-icon-sync, .sync-refresh-btn .ui-icon-sync { margin-right: 0.15em; }
 
 .category-icon {
   display: inline-block;

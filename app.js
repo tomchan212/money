@@ -444,6 +444,10 @@ function startLoadingProgress() {
   }, 180);
 }
 
+function syncIconHtml() {
+  var uri = (window.MONEY_EMBEDDED_ICONS && window.MONEY_EMBEDDED_ICONS.sync) || 'icons/sync.png';
+  return '<img class="ui-icon ui-icon-sync" src="' + uri + '" alt="" aria-hidden="true" decoding="async">';
+}
 function isSyncBusy() {
   return isMutating || loadingCount > 0 || (typeof SyncManager !== 'undefined' && SyncManager.isSyncing());
 }
@@ -2962,14 +2966,14 @@ function updateSyncStatus(state, syncedAt) {
   }
 
   if (state === 'pending' || (state === 'syncing' && pending > 0)) {
-    el.textContent = `☁️ 同步中（${pending} 筆）${sheetHint}`;
+    el.innerHTML = syncIconHtml() + ` 同步中（${pending} 筆）${sheetHint}`;
     el.className = 'sync-status syncing';
     el.disabled = true;
     return;
   }
 
   if (state === 'syncing') {
-    el.textContent = `☁️ 同步中…${sheetHint}`;
+    el.innerHTML = syncIconHtml() + ` 同步中…${sheetHint}`;
     el.className = 'sync-status syncing';
     el.disabled = true;
     return;
@@ -2981,7 +2985,7 @@ function updateSyncStatus(state, syncedAt) {
     minute: '2-digit',
     second: '2-digit',
   });
-  el.textContent = `✅ 已同步 ${time}${sheetHint}`;
+  el.innerHTML = syncIconHtml() + ` 已同步 ${time}${sheetHint}`;
   el.className = 'sync-status synced';
   el.disabled = false;
   if (refreshBtn) refreshBtn.disabled = isRefreshBlocked();
