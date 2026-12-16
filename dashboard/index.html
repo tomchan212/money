@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>淺淺總控 Dashboard</title>
 <meta name="theme-color" content="#fff7ed">
+<meta name="dash-version" content="v5-sprite">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icon.svg">
@@ -163,7 +164,14 @@ if(password)unlock(password);
   const url=c.toDataURL('image/png');
   document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(l=>{l.href=url;l.type='image/png'});};
  img.src='icon.svg';}catch(e){}})();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){
+ let reloaded=false;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(reloaded||sessionStorage.getItem('dash_sw_reloaded'))return;
+   reloaded=true;sessionStorage.setItem('dash_sw_reloaded','1');location.reload();});
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'})
+  .then(r=>{r.update();setInterval(()=>r.update(),60000);}).catch(()=>{});
+}
 </script>
 </body>
 </html>
