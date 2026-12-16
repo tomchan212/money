@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>淺淺總控 Dashboard</title>
+<meta name="theme-color" content="#fff7ed">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="淺淺總控">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:#fff7ed;color:#3f2d20}
+header{position:sticky;top:0;z-index:5;background:rgba(255,247,237,.88);backdrop-filter:blur(14px);padding:calc(12px + env(safe-area-inset-top)) 18px 10px;border-bottom:1px solid #f3ddc8;display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;flex:1}button{font:inherit;border:0;border-radius:999px;padding:8px 14px;background:#f97316;color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:#fff;color:#9a3412;border:1px solid #fed7aa}main{max-width:1100px;margin:auto;padding:16px 16px calc(30px + env(safe-area-inset-bottom))}
+.meta{color:#9a6a4a;font-size:13px;margin:4px 2px 14px}
+.office{background:linear-gradient(#ffe9d2,#fff3e2);border:1px solid #f3ddc8;border-radius:24px;padding:18px 12px 8px;overflow:hidden}
+.office h2{margin:0 8px 4px;font-size:17px}.cats{display:flex;justify-content:space-around;align-items:flex-end;gap:4px;flex-wrap:wrap}
+.cat{width:150px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;color:inherit;padding:0}
+.cat svg{width:140px;height:140px;overflow:visible}
+.cat .name{font-weight:700;font-size:14px}.cat .role{font-size:12px;color:#9a6a4a}
+.pawL{transform-origin:52px 108px;animation:type .5s ease-in-out infinite alternate}
+.pawR{transform-origin:88px 108px;animation:type .5s ease-in-out infinite alternate-reverse}
+.tail{transform-origin:104px 112px;animation:wag 1.2s ease-in-out infinite alternate}
+.head{transform-origin:70px 62px;animation:bob 2.4s ease-in-out infinite}
+.ear{transform-origin:70px 30px;animation:twitch 3s ease-in-out infinite}
+@keyframes type{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}
+@keyframes wag{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
+@keyframes twitch{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(-2deg)}96%{transform:rotate(2deg)}}
+#bubble{min-height:24px;text-align:center;font-weight:600;color:#9a3412;padding:6px}
+section{margin-top:22px}section>h2{font-size:18px;margin:0 2px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.card{background:#fff;border:1px solid #f3ddc8;border-radius:18px;padding:14px 16px;box-shadow:0 2px 10px rgba(154,52,18,.05)}
+.card h3{margin:0 0 6px;font-size:16px}.card p{margin:4px 0;font-size:14px;line-height:1.55;color:#5b4636}
+.tag{display:inline-block;background:#ffedd5;color:#9a3412;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-bottom:6px}
+.next{background:#fff7ed;border-radius:10px;padding:7px 10px!important}
+#gate{max-width:420px;margin:12vh auto;background:#fff;border:1px solid #f3ddc8;border-radius:24px;padding:28px;text-align:center}
+#gate input{width:100%;font-size:17px;padding:13px;border:1.5px solid #fed7aa;border-radius:14px;margin:14px 0;text-align:center}
+#gate .err{color:#dc2626;min-height:20px;font-size:14px}
+@media(max-width:640px){.cat{width:31%}.cat svg{width:100%;height:auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="gate">
+  <div style="font-size:52px">🐱</div>
+  <h1>淺淺總控</h1>
+  <p>入密碼開 Dashboard<br><small style="color:#9a6a4a">資料係加密嘅，密碼只會留喺你部機</small></p>
+  <input id="pw" type="password" placeholder="密碼" autocomplete="current-password">
+  <div class="err" id="err"></div>
+  <button id="open" style="width:100%;padding:13px">開門 🚪</button>
+</div>
+<div id="app" hidden>
+<header><h1>🐱 淺淺總控 Dashboard</h1><button class="ghost" id="refresh">更新</button><button class="ghost" id="lock">鎖</button></header>
+<main>
+  <div class="meta" id="meta"></div>
+  <div class="office"><h2>🏢 貓貓辦公室（撳吓佢哋）</h2><div id="bubble"></div><div class="cats" id="cats"></div></div>
+  <div id="sections"></div>
+</main>
+</div>
+<script>
+const CATS=[
+ {name:"淺淺",role:"CEO",color:"#f59e0b",lines:["CJ，今日都加油呀！","等你決定嘅嘢喺下面，唔使急。","記得飲水同抖吓。"]},
+ {name:"粉粉",role:"行程秘書",color:"#f9a8d4",lines:["今日行程我幫你睇住！","有撞期我會提你。","早啲瞓呀。"]},
+ {name:"藍藍",role:"InsAgenda 工程師",color:"#93c5fd",lines:["InsAgenda 運行正常！","有 bug 話我知，即刻修。","鈴鐺仔擺咗最尾啦。"]},
+ {name:"黃黃",role:"溫書助教",color:"#fde047",lines:["溫書唔好死記，要識應用！","SWK101 聚焦 L2 至 L8。","溫一陣，抖一陣。"]},
+ {name:"綠綠",role:"巡邏員",color:"#86efac",lines:["今晚幫你巡情報！","80 分以上先報告。","有好玩法即刻話你知。"]}];
+function catSVG(c,i){return `<svg viewBox="0 0 140 140" aria-hidden="true">
+ <path class="tail" d="M104 112 Q128 104 124 82" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round"/>
+ <ellipse cx="70" cy="104" rx="34" ry="26" fill="${c}"/>
+ <rect x="34" y="116" width="72" height="9" rx="4" fill="#a16207"/><rect x="46" y="98" width="48" height="20" rx="4" fill="#334155"/><rect x="50" y="101" width="40" height="14" rx="2" fill="#bae6fd"/>
+ <g class="pawL"><ellipse cx="50" cy="112" rx="9" ry="7" fill="${c}"/></g>
+ <g class="pawR"><ellipse cx="90" cy="112" rx="9" ry="7" fill="${c}"/></g>
+ <g class="head"><g class="ear"><path d="M44 40 L40 16 L62 28 Z" fill="${c}"/><path d="M96 40 L100 16 L78 28 Z" fill="${c}"/></g>
+ <circle cx="70" cy="58" r="32" fill="${c}"/>
+ <circle cx="58" cy="56" r="4" fill="#1f2937"/><circle cx="82" cy="56" r="4" fill="#1f2937"/>
+ <path d="M64 68 Q70 73 76 68" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+ <circle cx="48" cy="66" r="5" fill="#fda4af" opacity=".7"/><circle cx="92" cy="66" r="5" fill="#fda4af" opacity=".7"/>
+ ${i===0?'<circle cx="70" cy="30" r="9" fill="#facc15"/><text x="70" y="35" text-anchor="middle" font-size="11">¥</text>':''}
+ </g></svg>`}
+const catsEl=document.getElementById('cats');
+CATS.forEach((c,i)=>{const b=document.createElement('button');b.className='cat';
+ b.innerHTML=catSVG(c.color,i)+`<div class="name">${c.name}</div><div class="role">${c.role}</div>`;
+ b.onclick=()=>{const line=c.lines[Math.floor(Math.random()*c.lines.length)];
+  document.getElementById('bubble').textContent=c.name+"：「"+line+"」";
+  try{const u=new SpeechSynthesisUtterance(line);u.lang='zh-HK';u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
+ catsEl.appendChild(b)});
+
+const $=id=>document.getElementById(id);
+const b64=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+let password=localStorage.getItem('dash_pw')||'',lastCipher='';
+async function decrypt(payload,pw){
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(payload.salt),iterations:payload.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(payload.iv)},key,b64(payload.data));
+ return JSON.parse(new TextDecoder().decode(pt));}
+const SEC={decision:'🔴 等你決定',today:'📅 今日行程',project:'🚀 進行中項目',schedule:'⏰ 排程一覽',cleanup:'🧹 Space 清理建議'};
+function esc(s){return String(s||'').replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
+function render(d){
+ $('meta').textContent='資料更新：'+d.asOf+'　·　每分鐘自動檢查新版';
+ $('sections').innerHTML=Object.keys(SEC).map(sec=>{
+  const items=d.items.filter(x=>x.section===sec);if(!items.length)return'';
+  return `<section><h2>${SEC[sec]}</h2><div class="grid">`+items.map(x=>`<article class="card">
+   ${x.tag||x.timeLabel?`<span class="tag">${esc(x.tag)} ${esc(x.timeLabel)}</span>`:''}
+   <h3>${esc(x.title)}</h3><p>${esc(x.detail)}</p>
+   ${x.nextStep?`<p class="next">➡️ ${esc(x.nextStep)}</p>`:''}</article>`).join('')+'</div></section>'}).join('');}
+async function load(pw){
+ const r=await fetch('data.enc.json?t='+Date.now(),{cache:'no-store'});
+ const payload=await r.json();
+ if(payload.data===lastCipher)return true;
+ const d=await decrypt(payload,pw);
+ lastCipher=payload.data;render(d);return true;}
+async function unlock(pw){
+ try{await load(pw);password=pw;localStorage.setItem('dash_pw',pw);
+  $('gate').hidden=true;$('app').hidden=false;$('err').textContent='';}
+ catch(e){$('err').textContent='密碼唔啱，再試吓🥺';localStorage.removeItem('dash_pw')}}
+$('open').onclick=()=>unlock($('pw').value.trim());
+$('pw').addEventListener('keydown',e=>{if(e.key==='Enter')$('open').click()});
+$('lock').onclick=()=>{localStorage.removeItem('dash_pw');location.reload()};
+$('refresh').onclick=()=>load(password).catch(()=>{});
+setInterval(()=>{if(password&&!$('app').hidden)load(password).catch(()=>{})},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&password)load(password).catch(()=>{})});
+if(password)unlock(password);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
