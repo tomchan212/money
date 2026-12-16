@@ -19,32 +19,23 @@ header{position:sticky;top:0;z-index:5;background:rgba(255,247,237,.88);backdrop
 header h1{font-size:20px;margin:0;flex:1}button{font:inherit;border:0;border-radius:999px;padding:8px 14px;background:#f97316;color:#fff;font-weight:600;cursor:pointer}
 button.ghost{background:#fff;color:#9a3412;border:1px solid #fed7aa}main{max-width:1100px;margin:auto;padding:16px 16px calc(30px + env(safe-area-inset-bottom))}
 .meta{color:#9a6a4a;font-size:13px;margin:4px 2px 14px}
-.office{background:linear-gradient(#ffe9d2,#fff3e2);border:1px solid #f3ddc8;border-radius:24px;padding:18px 12px 8px;overflow:hidden}
-.office h2{margin:0 8px 4px;font-size:17px}.cats{display:flex;justify-content:space-around;align-items:flex-end;gap:4px;flex-wrap:wrap}
-.cat{width:150px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;color:inherit;padding:0}
-.cat svg{width:140px;height:140px;overflow:visible;shape-rendering:geometricPrecision;text-rendering:optimizeLegibility}
-.cat .name{font-weight:700;font-size:14px}.cat .role{font-size:12px;color:#9a6a4a}
-.pawL{transform-origin:52px 108px;animation:type .5s ease-in-out infinite alternate}
-.pawR{transform-origin:88px 108px;animation:type .5s ease-in-out infinite alternate-reverse}
-.tail{transform-origin:104px 112px;animation:wag 1.2s ease-in-out infinite alternate}
-.head{transform-origin:70px 62px;animation:bob 2.4s ease-in-out infinite}
-.ear{transform-origin:70px 30px;animation:twitch 3s ease-in-out infinite}
-@keyframes type{from{transform:rotate(-9deg)}to{transform:rotate(10deg)}}
-@keyframes wag{from{transform:rotate(-8deg)}to{transform:rotate(14deg)}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
-@keyframes twitch{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(-2deg)}96%{transform:rotate(2deg)}}
-#bubble{min-height:24px;text-align:center;font-weight:600;color:#9a3412;padding:6px}
-section{margin-top:22px}section>h2{font-size:18px;margin:0 2px 10px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-.card{background:#fff;border:1px solid #f3ddc8;border-radius:18px;padding:14px 16px;box-shadow:0 2px 10px rgba(154,52,18,.05)}
-.card h3{margin:0 0 6px;font-size:16px}.card p{margin:4px 0;font-size:14px;line-height:1.55;color:#5b4636}
-.tag{display:inline-block;background:#ffedd5;color:#9a3412;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin-bottom:6px}
-.next{background:#fff7ed;border-radius:10px;padding:7px 10px!important}
-#gate{max-width:420px;margin:12vh auto;background:#fff;border:1px solid #f3ddc8;border-radius:24px;padding:28px;text-align:center}
-#gate input{width:100%;font-size:17px;padding:13px;border:1.5px solid #fed7aa;border-radius:14px;margin:14px 0;text-align:center}
-#gate .err{color:#dc2626;min-height:20px;font-size:14px}
-@media(max-width:640px){.cat{width:31%}.cat svg{width:100%;height:auto}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+.office{margin-top:5px}
+.office-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 4px 10px}
+.office-head h2{margin:0;font-size:20px}
+.pill{background:#dcfce7;color:#166534;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.stage{position:relative;aspect-ratio:3/2;overflow:hidden;border-radius:28px;box-shadow:0 0 0 1px rgba(0,0,0,.1);user-select:none;background:#fde8d7}
+.stage img.poster,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.spot{position:absolute;background:transparent;border-radius:36%;padding:0;-webkit-tap-highlight-color:transparent}
+.spot:focus-visible,.spot.sel{box-shadow:inset 0 0 0 4px rgba(255,255,255,.9)}
+#bubble{position:absolute;z-index:20;transform:translate(-50%,-100%);max-width:240px;width:max-content;background:rgba(255,255,255,.95);color:#17302e;border-radius:16px;padding:6px 12px;text-align:center;font-size:14px;font-weight:700;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none;transition:opacity .35s}
+.badge{position:absolute;bottom:12px;left:12px;z-index:40;background:rgba(0,0,0,.6);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700}
+#pauseBtn{position:absolute;bottom:12px;right:12px;z-index:40;background:rgba(0,0,0,.6);color:#fff}
+.roster{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-top:12px}
+.rcard{background:#fff;border:1px solid #f3ddc8;border-radius:18px;padding:12px;text-align:left;color:inherit;box-shadow:0 2px 10px rgba(154,52,18,.05)}
+.rcard img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;display:block}
+.rcard .name{font-weight:700;margin-top:8px}.rcard .role{display:inline-block;color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;margin-top:4px}
+.rcard .work{font-size:11px;color:#0f766e;font-weight:700;margin-top:6px}
+@media(max-width:640px){.roster{grid-template-columns:repeat(2,1fr)}#bubble{font-size:12px;max-width:180px}}
 </style>
 </head>
 <body>
@@ -60,37 +51,71 @@ section{margin-top:22px}section>h2{font-size:18px;margin:0 2px 10px}
 <header><h1>🐱 淺淺總控 Dashboard</h1><button class="ghost" id="refresh">更新</button><button class="ghost" id="lock">鎖</button></header>
 <main>
   <div class="meta" id="meta"></div>
-  <div class="office"><h2>🏢 貓貓辦公室（撳吓佢哋）</h2><div id="bubble"></div><div class="cats" id="cats"></div></div>
+  <div class="office"><div class="office-head"><h2>貓貓辦公室</h2><span class="pill" id="shift"></span><span id="clock" style="color:#9a6a4a;font-weight:600"></span><span style="flex:1"></span><button class="ghost" id="soundBtn">🔇 開聲聽貓貓講嘢</button><button class="ghost" id="cheerBtn">❤️ 鼓勵吓佢哋</button></div>
+<div class="stage" id="stage"><img class="poster" data-b64="assets/cat-office.webp.b64" data-mime="image/webp" alt=""><canvas id="flip" width="480" height="320" role="img" aria-label="五隻貓貓喺辦公室坐定定做嘢，手腳真係郁緊"></canvas><div id="bubble"></div><span class="badge">● 逐格翻頁順暢版 · 2× 速度</span><button id="pauseBtn">⏸ 郁緊</button></div>
+<p style="font-size:12px;color:#9a6a4a;margin:8px 4px 0">鏡頭同間房唔郁，五隻貓坐定定喺自己個位，淨係手腳真係郁緊。撳吓場入面隻貓，佢真係會出聲講嘢。</p>
+<div class="roster" id="roster"></div></div>
   <div id="sections"></div>
 </main>
 </div>
 <script>
 const CATS=[
- {name:"淺淺",role:"CEO",color:"#f59e0b",lines:["CJ，今日都加油呀！","等你決定嘅嘢喺下面，唔使急。","記得飲水同抖吓。"]},
- {name:"粉粉",role:"行程秘書",color:"#f9a8d4",lines:["今日行程我幫你睇住！","有撞期我會提你。","早啲瞓呀。"]},
- {name:"藍藍",role:"InsAgenda 工程師",color:"#93c5fd",lines:["InsAgenda 運行正常！","有 bug 話我知，即刻修。","鈴鐺仔擺咗最尾啦。"]},
- {name:"黃黃",role:"溫書助教",color:"#fde047",lines:["溫書唔好死記，要識應用！","SWK101 聚焦 L2 至 L8。","溫一陣，抖一陣。"]},
- {name:"綠綠",role:"巡邏員",color:"#86efac",lines:["今晚幫你巡情報！","80 分以上先報告。","有好玩法即刻話你知。"]}];
-function catSVG(c,i){return `<svg viewBox="0 0 140 140" aria-hidden="true">
- <path class="tail" d="M104 112 Q128 104 124 82" stroke="${c}" stroke-width="9" fill="none" stroke-linecap="round"/>
- <ellipse cx="70" cy="104" rx="34" ry="26" fill="${c}"/>
- <rect x="34" y="116" width="72" height="9" rx="4" fill="#a16207"/><rect x="46" y="98" width="48" height="20" rx="4" fill="#334155"/><rect x="50" y="101" width="40" height="14" rx="2" fill="#bae6fd"/>
- <g class="pawL"><ellipse cx="50" cy="112" rx="9" ry="7" fill="${c}"/></g>
- <g class="pawR"><ellipse cx="90" cy="112" rx="9" ry="7" fill="${c}"/></g>
- <g class="head"><g class="ear"><path d="M44 40 L40 16 L62 28 Z" fill="${c}"/><path d="M96 40 L100 16 L78 28 Z" fill="${c}"/></g>
- <circle cx="70" cy="58" r="32" fill="${c}"/>
- <circle cx="58" cy="56" r="4" fill="#1f2937"/><circle cx="82" cy="56" r="4" fill="#1f2937"/>
- <path d="M64 68 Q70 73 76 68" stroke="#1f2937" stroke-width="2.5" fill="none" stroke-linecap="round"/>
- <circle cx="48" cy="66" r="5" fill="#fda4af" opacity=".7"/><circle cx="92" cy="66" r="5" fill="#fda4af" opacity=".7"/>
- ${i===0?'<circle cx="70" cy="30" r="9" fill="#facc15"/><text x="70" y="35" text-anchor="middle" font-size="11">¥</text>':''}
- </g></svg>`}
-const catsEl=document.getElementById('cats');
-CATS.forEach((c,i)=>{const b=document.createElement('button');b.className='cat';
- b.innerHTML=catSVG(c.color,i)+`<div class="name">${c.name}</div><div class="role">${c.role}</div>`;
- b.onclick=()=>{const line=c.lines[Math.floor(Math.random()*c.lines.length)];
-  document.getElementById('bubble').textContent=c.name+"：「"+line+"」";
-  try{const u=new SpeechSynthesisUtterance(line);u.lang='zh-HK';u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}};
- catsEl.appendChild(b)});
+ {id:'ceo',name:'淺淺',role:'CEO · 總控',color:'#b97a1e',img:'assets/cat-ceo.webp',work:'揮緊手巡視業務',spot:[39,16,23,38],bubble:[50,20],voice:[['CJ，我係淺淺，成間辦公室我睇住晒！','assets/voices/ceo-1.mp3'],['有咩等你拍板，我會第一時間話你知。','assets/voices/ceo-2.mp3'],['你專心做你嘅嘢，後台交俾我哋啦。','assets/voices/ceo-3.mp3'],['今日都要加油呀，CJ，我撐你！','assets/voices/ceo-4.mp3']]},
+ {id:'finance',name:'粉粉',role:'Finance · 排程',color:'#d45d8f',img:'assets/cat-finance.webp',work:'手寫緊數，撳緊計數機',spot:[8,20,19,34],bubble:[20,23],voice:[['我係粉粉，計數交俾我，一蚊都唔會錯。','assets/voices/finance-1.mp3'],['排程我睇實晒，唔會漏咗任何一樣。','assets/voices/finance-2.mp3'],['CJ，記得食飯呀，唔好餓親自己。','assets/voices/finance-3.mp3'],['計緊計緊，盤數好靚呀！','assets/voices/finance-4.mp3']]},
+ {id:'dev',name:'藍藍',role:'工程 · 修 Bug',color:'#3d7ab8',img:'assets/cat-dev.webp',work:'雙手打緊鍵盤寫 code',spot:[72,20,18,33],bubble:[78,23],voice:[['藍藍報到，寫緊 code，唔好嚇我呀。','assets/voices/dev-1.mp3'],['有 bug 唔使驚，我即刻修好佢。','assets/voices/dev-2.mp3'],['Deploy 之前，我會檢查三次㗎。','assets/voices/dev-3.mp3'],['打字打到手軟，不過好開心！','assets/voices/dev-4.mp3']]},
+ {id:'design',name:'黃黃',role:'Design · 設計',color:'#c9930a',img:'assets/cat-design.webp',work:'拎住筆畫緊圖',spot:[13,52,21,36],bubble:[25,55],voice:[['我係黃黃，畫緊新圖，靈感爆發中！','assets/voices/design-1.mp3'],['呢個配色靚唔靚呀，CJ？','assets/voices/design-2.mp3'],['貓貓朋友仔又多咗新造型啦！','assets/voices/design-3.mp3'],['設計嘢交俾我，包你滿意！','assets/voices/design-4.mp3']]},
+ {id:'ops',name:'綠綠',role:'Dev/Ops · 營運',color:'#2e8b6e',img:'assets/cat-ops.webp',work:'寫緊 checklist 整理文件',spot:[67,50,21,38],bubble:[72,53],voice:[['綠綠喺度，文件歸晒位，舒舒服服。','assets/voices/ops-1.mp3'],['Checklist 逐項打勾，唔會漏㗎。','assets/voices/ops-2.mp3'],['我只係列建議，唔會亂刪嘢㗎。','assets/voices/ops-3.mp3'],['營運順暢，CJ 放心啦。','assets/voices/ops-4.mp3']]}];
+const audio=new Audio();audio.preload='none';
+const blobCache={};
+async function blobUrl(path,mime){if(blobCache[path])return blobCache[path];
+ const t=await (await fetch(path+'.b64')).text();const bin=atob(t.trim());const bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ return blobCache[path]=URL.createObjectURL(new Blob([bytes],{type:mime}));}
+document.querySelectorAll('[data-b64]').forEach(async el=>{el.src=await blobUrl(el.dataset.b64.replace(/\.b64$/,''),el.dataset.mime);});
+let cursor={},soundOn=false,paused=false,speaker=0;
+function speak(i,text,src){const c=CATS[i];speaker=i;const b=document.getElementById('bubble');
+ b.textContent=text;b.style.left=`clamp(98px,${c.bubble[0]}%,calc(100% - 98px))`;b.style.top=c.bubble[1]+'%';b.style.opacity=1;
+ audio.pause();blobUrl(src,'audio/mpeg').then(u=>{audio.src=u;audio.currentTime=0;audio.play().catch(()=>{});});}
+function speakNext(i){const c=CATS[i],n=cursor[c.id]||0;cursor[c.id]=n+1;const v=c.voice[n%c.voice.length];speak(i,v[0],v[1]);}
+const stage=document.getElementById('stage');
+CATS.forEach((c,i)=>{const b=document.createElement('button');b.className='spot';b.setAttribute('aria-label',`撳吓${c.name}，佢會出聲講嘢。而家${c.work}`);
+ b.style.cssText=`left:${c.spot[0]}%;top:${c.spot[1]}%;width:${c.spot[2]}%;height:${c.spot[3]}%`;
+ b.onclick=()=>{document.querySelectorAll('.spot').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');speakNext(i);};stage.appendChild(b);});
+const roster=document.getElementById('roster');
+CATS.forEach((c,i)=>{const b=document.createElement('button');b.className='rcard';
+ b.innerHTML=`<img src="${c.img}" alt="${c.name}"><div class="name">${c.name}</div><span class="role" style="background:${c.color}">${c.role}</span><div class="work">● ${c.work}</div>`;
+ b.onclick=()=>speakNext(i);roster.appendChild(b);blobUrl(c.img,'image/webp').then(u=>b.querySelector('img').src=u);});
+document.getElementById('soundBtn').onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?'🔊 貓貓傾偈中':'🔇 開聲聽貓貓講嘢';
+ if(soundOn)speak(0,'好啦，而家我哋真係會講嘢啦！','assets/voices/ceo-hello.mp3');else audio.pause();};
+document.getElementById('cheerBtn').onclick=()=>speak(0,'多謝 CJ 鼓勵！全體貓貓即刻加速！','assets/voices/ceo-cheer.mp3');
+setInterval(()=>{if(soundOn&&!document.hidden){let n=Math.floor(Math.random()*5);if(n===speaker)n=(n+1)%5;speakNext(n);}},9000);
+function tickClock(){const now=new Date();document.getElementById('clock').textContent=new Intl.DateTimeFormat('zh-Hant-HK',{timeZone:'Asia/Hong_Kong',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
+ const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Hong_Kong',hour:'2-digit',hour12:false}).format(now);
+ document.getElementById('shift').textContent=h<7||h>=23?'夜貓更，靜靜雞做':h<12?'朝早開工，精神爽利':h<14?'Lunch 輪流食，總有人睇住':h<19?'下午衝刺中':'夜晚收尾中';}
+tickClock();setInterval(tickClock,1000);
+// Original sprite flipbook: 90 frames, 480x320, 5 cols, 25/sheet, 18fps ping-pong, cross-fade last 40%
+const sheets=[0,1,2,3].map(i=>{const im=new Image();blobUrl(`assets/cat-office-sheet-${i}.webp`,'image/webp').then(u=>{im.src=u;if(im.decode)im.decode().catch(()=>{});});return im;});
+const ctx=document.getElementById('flip').getContext('2d');
+let phase=0,lastTs,lastKey='',inView=true;
+new IntersectionObserver(e=>inView=e[0].isIntersecting,{threshold:.15}).observe(stage);
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function drawFrame(f,a){const sh=sheets[Math.floor(f/25)];if(!sh.complete||!sh.naturalWidth)return false;const l=f%25;
+ ctx.globalAlpha=a;ctx.drawImage(sh,(l%5)*480,Math.floor(l/5)*320,480,320,0,0,480,320);ctx.globalAlpha=1;return true;}
+function loop(ts){const playing=!paused&&inView&&!document.hidden&&!reduced;
+ if(playing&&lastTs!==undefined)phase+=(ts-lastTs)/1000;lastTs=ts;
+ const cycle=2*89,pos=(phase*18)%cycle,fwd=pos<=89,ff=fwd?pos:cycle-pos,frame=Math.min(89,Math.floor(ff)),frac=ff-frame;
+ const next=fwd?Math.min(89,frame+1):Math.max(0,frame-1);
+ const blend=playing&&next!==frame&&frac>.6?Math.min(1,(frac-.6)/.4):0;
+ const key=frame+':'+next+':'+blend.toFixed(2);
+ if(key!==lastKey&&drawFrame(frame,1)){if(blend>0)drawFrame(next,blend);lastKey=key;}
+ requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+document.getElementById('pauseBtn').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ 停咗':'⏸ 郁緊';};
+// rotating bubble lines (silent until tapped / sound on)
+const idleLines=['CJ，有嘢等你拍板，喺下面呀','巡視業務中，一切正常','計緊數…一蚊都唔會錯','修 bug 中，唔好嚇我','畫緊新圖，靈感爆發中'];
+let idle=0;function showIdle(){const c=CATS[idle%5],b=document.getElementById('bubble');
+ b.textContent=idleLines[idle%5];b.style.left=`clamp(98px,${c.bubble[0]}%,calc(100% - 98px))`;b.style.top=c.bubble[1]+'%';idle++;}
+showIdle();setInterval(()=>{if(!soundOn&&audio.paused)showIdle();},5000);
 
 const $=id=>document.getElementById(id);
 const b64=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
