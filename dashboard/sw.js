@@ -1,7 +1,7 @@
 // 淺淺總控 PWA: precache every asset, serve from cache first (no lag),
 // refresh in background. Encrypted data: network-first with cache fallback,
 // and every successful fetch is stored so offline still opens instantly.
-const C='qianqian-dash-v2';
+const C='qianqian-dash-v3';
 const ASSETS=['./','index.html','manifest.webmanifest','icon.svg','data.enc.json','README.md'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(C).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));

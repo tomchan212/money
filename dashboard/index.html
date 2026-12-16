@@ -7,7 +7,9 @@
 <meta name="theme-color" content="#fff7ed">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icon.svg">
+<link rel="icon" sizes="192x192" href="icon.svg">
+<link rel="icon" sizes="512x512" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="淺淺總控">
@@ -20,7 +22,7 @@ button.ghost{background:#fff;color:#9a3412;border:1px solid #fed7aa}main{max-wid
 .office{background:linear-gradient(#ffe9d2,#fff3e2);border:1px solid #f3ddc8;border-radius:24px;padding:18px 12px 8px;overflow:hidden}
 .office h2{margin:0 8px 4px;font-size:17px}.cats{display:flex;justify-content:space-around;align-items:flex-end;gap:4px;flex-wrap:wrap}
 .cat{width:150px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;color:inherit;padding:0}
-.cat svg{width:140px;height:140px;overflow:visible}
+.cat svg{width:140px;height:140px;overflow:visible;shape-rendering:geometricPrecision;text-rendering:optimizeLegibility}
 .cat .name{font-weight:700;font-size:14px}.cat .role{font-size:12px;color:#9a6a4a}
 .pawL{transform-origin:52px 108px;animation:type .5s ease-in-out infinite alternate}
 .pawR{transform-origin:88px 108px;animation:type .5s ease-in-out infinite alternate-reverse}
@@ -125,6 +127,17 @@ $('refresh').onclick=()=>load(password).catch(()=>{});
 setInterval(()=>{if(password&&!$('app').hidden)load(password).catch(()=>{})},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&password)load(password).catch(()=>{})});
 if(password)unlock(password);
+
+// Retina icons: rasterise the vector icon at 512px in-browser so the
+// iPad home-screen icon is pin-sharp (no blurry upscaling).
+(function(){try{
+ const img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=512;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+  x.drawImage(img,0,0,512,512);
+  const url=c.toDataURL('image/png');
+  document.querySelectorAll('link[rel="apple-touch-icon"],link[rel="icon"]').forEach(l=>{l.href=url;l.type='image/png'});};
+ img.src='icon.svg';}catch(e){}})();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>
