@@ -2377,27 +2377,248 @@ function daysInMonth(y, m) {
   return new Date(y, m, 0).getDate();
 }
 
+/**
+ * 旅行日期持久化（browser 標籤／PWA 都要跟得返）：
+ * - 本機三層備份：localStorage＋cookie（400 日）＋IndexedDB，任何一層被清走
+ *   都可以由另一層還原；清除會寫 tombstone（updatedAt），舊備份唔會復活。
+ * - 跨容器同步：iOS Safari 標籤同 PWA 嘅本機儲存係分開嘅，淨靠本機永遠
+ *   互通唔到，所以同時經現有 updateBudget API 存入試算表 Budgets 分頁
+ *   TRAVEL/FROM、TRAVEL/TO、TRAVEL/UPDATED 三行（同 RATE/KRW_HKD 匯率行
+ *   同一做法，唔使重新部署 Apps Script）。邊個容器 set，另一個開／返前景
+ *   fetch 就跟返；衝突以 updatedAt 較新者為準。
+ * - 每個試算表來源（production／tester）分開存，唔會串。
+ */
 const TRAVEL_DATES_STORAGE_KEY = 'money-travel-dates';
-let travelDates = loadTravelDates();
+let travelDates = { from: '', to: '' };
+let travelDatesUpdatedAt = 0;
 
-function loadTravelDates() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(TRAVEL_DATES_STORAGE_KEY) || 'null');
-    const from = parseISODateParts(saved?.from) ? saved.from : '';
-    const to = parseISODateParts(saved?.to) ? saved.to : '';
-    if (from && to) return from <= to ? { from, to } : { from: to, to: from };
-  } catch (_) {}
-  return { from: '', to: '' };
+function travelDatesStorageKey() {
+  return `${TRAVEL_DATES_STORAGE_KEY}:${apiEndpointKey}`;
 }
 
-function saveTravelDates() {
+function travelDatesCookieName() {
+  return `money_travel_dates_${apiEndpointKey}`;
+}
+
+function normalizeTravelDatesRecord(saved) {
+  if (!saved || typeof saved !== 'object') return null;
+  const updatedAt = Number(saved.updatedAt) || 0;
+  const from = parseISODateParts(saved.from) ? saved.from : '';
+  const to = parseISODateParts(saved.to) ? saved.to : '';
+  if (from && to) {
+    return from <= to
+      ? { from, to, updatedAt }
+      : { from: to, to: from, updatedAt };
+  }
+  // 清除 tombstone：冇日期但有 updatedAt，先分得清「清除咗」同「未 set 過」
+  if (updatedAt > 0) return { from: '', to: '', updatedAt };
+  return null;
+}
+
+function readTravelDatesCookie() {
   try {
-    if (travelDates.from && travelDates.to) {
-      localStorage.setItem(TRAVEL_DATES_STORAGE_KEY, JSON.stringify(travelDates));
-    } else {
-      localStorage.removeItem(TRAVEL_DATES_STORAGE_KEY);
+    const prefix = `${travelDatesCookieName()}=`;
+    const part = document.cookie.split(';').map((s) => s.trim()).find((s) => s.startsWith(prefix));
+    if (!part) return null;
+    return normalizeTravelDatesRecord(JSON.parse(decodeURIComponent(part.slice(prefix.length))));
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeTravelDatesCookie(record) {
+  try {
+    const dir = window.location.pathname.replace(/[^/]*$/, '') || '/';
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${travelDatesCookieName()}=${encodeURIComponent(JSON.stringify(record))}` +
+      `; Max-Age=${400 * 24 * 60 * 60}; Path=${dir}; SameSite=Lax${secure}`;
+  } catch (_) {}
+}
+
+function travelDatesIdb() {
+  return new Promise((resolve) => {
+    try {
+      if (!window.indexedDB) return resolve(null);
+      const req = window.indexedDB.open('money-travel-dates-db', 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains('kv')) req.result.createObjectStore('kv');
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+async function writeTravelDatesIdb(record) {
+  const db = await travelDatesIdb();
+  if (!db) return;
+  try {
+    await new Promise((resolve) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(record, apiEndpointKey);
+      tx.oncomplete = resolve;
+      tx.onerror = resolve;
+      tx.onabort = resolve;
+    });
+  } catch (_) {} finally {
+    try { db.close(); } catch (_) {}
+  }
+}
+
+async function readTravelDatesIdb() {
+  const db = await travelDatesIdb();
+  if (!db) return null;
+  try {
+    const value = await new Promise((resolve) => {
+      const tx = db.transaction('kv', 'readonly');
+      const req = tx.objectStore('kv').get(apiEndpointKey);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+    return normalizeTravelDatesRecord(value);
+  } catch (_) {
+    return null;
+  } finally {
+    try { db.close(); } catch (_) {}
+  }
+}
+
+/** 三層本機備份一齊寫；任何一層失敗唔影響其他層。 */
+function persistTravelDatesLocal(record) {
+  try {
+    localStorage.setItem(travelDatesStorageKey(), JSON.stringify(record));
+  } catch (_) {}
+  writeTravelDatesCookie(record);
+  writeTravelDatesIdb(record);
+  try {
+    // PWA／browser 盡量唔好俾系統清走儲存
+    navigator.storage?.persist?.().catch(() => {});
+  } catch (_) {}
+}
+
+function adoptTravelDatesRecord(record, { persist = true } = {}) {
+  const normalized = normalizeTravelDatesRecord(record);
+  if (!normalized) return false;
+  travelDates = { from: normalized.from, to: normalized.to };
+  travelDatesUpdatedAt = normalized.updatedAt;
+  if (persist) persistTravelDatesLocal(normalized);
+  return true;
+}
+
+function loadTravelDates() {
+  const candidates = [];
+  try {
+    candidates.push(normalizeTravelDatesRecord(
+      JSON.parse(localStorage.getItem(travelDatesStorageKey()) || 'null')
+    ));
+  } catch (_) {}
+  candidates.push(readTravelDatesCookie());
+  let legacy = null;
+  try {
+    legacy = normalizeTravelDatesRecord(
+      JSON.parse(localStorage.getItem(TRAVEL_DATES_STORAGE_KEY) || 'null')
+    );
+  } catch (_) {}
+  if (legacy) candidates.push(legacy);
+
+  const best = candidates.filter(Boolean)
+    .sort((a, b) => b.updatedAt - a.updatedAt)[0] || null;
+  if (best) {
+    adoptTravelDatesRecord(best);
+    if (legacy && best === legacy) {
+      // 舊版全域 key 遷移到分來源 key 之後刪走，唔好串去另一個試算表
+      try { localStorage.removeItem(TRAVEL_DATES_STORAGE_KEY); } catch (_) {}
+    }
+  } else if (travelDatesUpdatedAt > 0) {
+    // 本機三層俾人清走但記憶仲有：補寫返，唔好無啦啦唔見
+    persistTravelDatesLocal({ ...travelDates, updatedAt: travelDatesUpdatedAt });
+  } else {
+    travelDates = { from: '', to: '' };
+    travelDatesUpdatedAt = 0;
+  }
+
+  // IndexedDB 係異步：如果佢嗰份較新（例如 localStorage＋cookie 俾人清走），還原返
+  const endpointAtLoad = apiEndpointKey;
+  readTravelDatesIdb().then((record) => {
+    if (!record || apiEndpointKey !== endpointAtLoad) return;
+    if (record.updatedAt > travelDatesUpdatedAt) {
+      adoptTravelDatesRecord(record);
+      syncTravelDateLine();
+      try { renderSummary(); } catch (_) {}
+    } else if (travelDatesUpdatedAt > 0) {
+      // 本機嗰份較新：補寫返 IDB，令三層一致
+      writeTravelDatesIdb({ ...travelDates, updatedAt: travelDatesUpdatedAt });
+    }
+  }).catch(() => {});
+
+  return travelDates;
+}
+
+/**
+ * 用戶 set／清除旅行日期：即刻寫三層本機備份，再入離線佇列同步去試算表，
+ * 咁 browser 標籤 set 完，PWA 開／返前景就跟返（反之亦然）。離線都唔會唔見，
+ * 有網自動補送。
+ */
+function saveTravelDates() {
+  travelDatesUpdatedAt = Date.now();
+  const record = { ...travelDates, updatedAt: travelDatesUpdatedAt };
+  persistTravelDatesLocal(record);
+  try {
+    if (typeof OfflineQueue !== 'undefined') {
+      OfflineQueue.enqueue({
+        type: 'updateTravelDates',
+        clientId: OfflineQueue.generateId(),
+        payload: record,
+      });
+      if (typeof SyncManager !== 'undefined') SyncManager.scheduleSync();
     }
   } catch (_) {}
+}
+
+travelDates = loadTravelDates();
+
+let travelDatesPersistenceSetup = false;
+let lastTravelDatesForegroundFetchAt = 0;
+function setupTravelDatesPersistence() {
+  if (travelDatesPersistenceSetup) return;
+  travelDatesPersistenceSetup = true;
+  // init 本身會 fetch 一次，唔好 pageshow 又即刻 fetch 多次
+  lastTravelDatesForegroundFetchAt = Date.now();
+
+  // 同一 browser 多個標籤：一個標籤 set 完，其他標籤即刻跟
+  window.addEventListener('storage', (e) => {
+    if (e.key !== travelDatesStorageKey() || !e.newValue) return;
+    try {
+      const record = normalizeTravelDatesRecord(JSON.parse(e.newValue));
+      if (record && record.updatedAt > travelDatesUpdatedAt) {
+        adoptTravelDatesRecord(record);
+        syncTravelDateLine();
+        renderSummary();
+      }
+    } catch (_) {}
+  });
+
+  // 返前景／pageshow：重新讀本機（標籤之間）＋節流 fetch 試算表（標籤↔PWA 之間）
+  const onForeground = () => {
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    const before = travelDatesUpdatedAt;
+    loadTravelDates();
+    if (travelDatesUpdatedAt !== before) {
+      syncTravelDateLine();
+      try { renderSummary(); } catch (_) {}
+    }
+    const now = Date.now();
+    if (now - lastTravelDatesForegroundFetchAt < 60000) return;
+    if (!navigator.onLine || isMutating) return;
+    if (typeof isModalOpen === 'function' && isModalOpen()) return;
+    lastTravelDatesForegroundFetchAt = now;
+    fetchAllData({ silent: true }).catch(() => {});
+  };
+  document.addEventListener('visibilitychange', onForeground);
+  window.addEventListener('pageshow', onForeground);
 }
 
 function formatTravelDayLabel(iso) {
@@ -3094,6 +3315,94 @@ function budgetsToApi(b) {
   ];
 }
 
+/** 試算表 TRAVEL 行 → 旅行日期紀錄；冇 TRAVEL 行回傳 null（未同步過）。 */
+function travelDatesFromApiBudgets(apiBudgets) {
+  if (!Array.isArray(apiBudgets)) return null;
+  let fromNum = 0;
+  let toNum = 0;
+  let updatedAt = 0;
+  let found = false;
+  for (const b of apiBudgets) {
+    if (String(b.person || '').trim().toUpperCase() !== 'TRAVEL') continue;
+    found = true;
+    const currency = String(b.currency || '').trim().toUpperCase();
+    const value = Number(b.initial_budget) || 0;
+    if (currency === 'FROM') fromNum = value;
+    else if (currency === 'TO') toNum = value;
+    else if (currency === 'UPDATED') updatedAt = value;
+  }
+  if (!found) return null;
+  const toIso = (n) => {
+    const s = String(Math.trunc(n));
+    if (!/^\d{8}$/.test(s)) return '';
+    const iso = `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+    return parseISODateParts(iso) ? iso : '';
+  };
+  const from = toIso(fromNum);
+  const to = toIso(toNum);
+  if (from && to) {
+    return from <= to ? { from, to, updatedAt } : { from: to, to: from, updatedAt };
+  }
+  return { from: '', to: '', updatedAt };
+}
+
+function travelDatesToApiRows(record) {
+  const toNum = (iso) => (parseISODateParts(iso) ? Number(iso.replace(/-/g, '')) : 0);
+  return [
+    { person: 'TRAVEL', currency: 'FROM', initial_budget: toNum(record.from) },
+    { person: 'TRAVEL', currency: 'TO', initial_budget: toNum(record.to) },
+    { person: 'TRAVEL', currency: 'UPDATED', initial_budget: Number(record.updatedAt) || 0 },
+  ];
+}
+
+/**
+ * 每次 fetch 到試算表資料就對一次旅行日期：
+ * - 試算表較新（另一個標籤／PWA／電話 set 咗）→ 跟試算表，寫返本機三層。
+ * - 本機較新但未送到（離線佇列有 op）→ 唔覆蓋，等佇列送。
+ * - 本機有日期／清除紀錄但試算表未有 TRAVEL 行（舊版淨存本機）→ 補送上試算表，
+ *   之後其他容器就跟得到。
+ */
+function reconcileTravelDatesFromServer(apiBudgets, { fromSnapshot = false } = {}) {
+  const server = travelDatesFromApiBudgets(apiBudgets);
+  if (server && server.updatedAt > travelDatesUpdatedAt) {
+    adoptTravelDatesRecord(server);
+    syncTravelDateLine();
+    // 佇列入面較舊嘅旅行日期 op 已經俾 server 嗰份取代，刪走佢，
+    // 唔好之後又將舊日期推返上試算表
+    try {
+      if (typeof OfflineQueue !== 'undefined') {
+        OfflineQueue.getAll()
+          .filter((op) => op.type === 'updateTravelDates' &&
+            (Number(op.payload?.updatedAt) || 0) <= server.updatedAt)
+          .forEach((op) => OfflineQueue.dequeue(op.id));
+      }
+    } catch (_) {}
+    return;
+  }
+  if (fromSnapshot) return;
+  const hasLocalRecord = travelDatesUpdatedAt > 0 || (travelDates.from && travelDates.to);
+  if (!hasLocalRecord) return;
+  if (server && server.updatedAt >= travelDatesUpdatedAt && travelDatesUpdatedAt > 0) return;
+  const pending = typeof OfflineQueue !== 'undefined' &&
+    OfflineQueue.getAll().some((op) => op.type === 'updateTravelDates');
+  if (pending) return;
+  if (travelDatesUpdatedAt === 0) {
+    // 舊版淨存本機、冇時間戳：而家補上，之後以呢個時間同其他容器對數
+    travelDatesUpdatedAt = Date.now();
+    persistTravelDatesLocal({ ...travelDates, updatedAt: travelDatesUpdatedAt });
+  }
+  try {
+    if (typeof OfflineQueue !== 'undefined') {
+      OfflineQueue.enqueue({
+        type: 'updateTravelDates',
+        clientId: OfflineQueue.generateId(),
+        payload: { ...travelDates, updatedAt: travelDatesUpdatedAt },
+      });
+      if (typeof SyncManager !== 'undefined') SyncManager.scheduleSync();
+    }
+  } catch (_) {}
+}
+
 function summaryFromApi(apiSummary) {
   if (!Array.isArray(apiSummary) || apiSummary.length === 0) return null;
 
@@ -3282,6 +3591,8 @@ function describeQueueOp(op) {
       return '刪除';
     case 'updateBudget':
       return '預算更新';
+    case 'updateTravelDates':
+      return '旅行日期更新';
     case 'clearTransactions':
       return '清空紀錄';
     default:
@@ -3365,6 +3676,11 @@ async function switchApiEndpoint(targetKey) {
   apiEndpointKey = targetKey;
   API_URL = getApiUrl();
   localStorage.setItem(API_STORAGE_KEY, apiEndpointKey);
+  // 旅行日期每個試算表來源分開存，切換來源要跟住換返嗰份
+  travelDates = { from: '', to: '' };
+  travelDatesUpdatedAt = 0;
+  loadTravelDates();
+  syncTravelDateLine();
   closeModal($('#sheet-switcher-modal'));
 
   const endpoint = getActiveEndpoint();
@@ -3625,6 +3941,9 @@ function applyServerData(data, applySeq, options = {}) {
     saveExchangeRateKrwPref(sanitizeRateInputValue(String(data.exchange_rate_krw_hkd)));
   }
 
+  // 旅行日期跟試算表對數（browser 標籤／PWA／其他電話 set 咗都要跟返）
+  reconcileTravelDatesFromServer(data.budgets, { fromSnapshot: !!options.fromSnapshot });
+
   summary = buildLocalSummary();
   lastSyncedAt = data.synced_at || new Date().toISOString();
   if (!options.fromSnapshot) saveSyncedSnapshot(data);
@@ -3709,6 +4028,14 @@ function reapplyPendingFromQueue() {
           saveExchangeRateKrwPref(op.payload.exchange_rate_krw_hkd);
         }
         break;
+      case 'updateTravelDates': {
+        const record = normalizeTravelDatesRecord(op.payload);
+        if (record && record.updatedAt >= travelDatesUpdatedAt) {
+          adoptTravelDatesRecord(record);
+          syncTravelDateLine();
+        }
+        break;
+      }
       case 'clearTransactions':
         applyLocalClearTransactions();
         break;
@@ -3899,6 +4226,16 @@ async function syncBudgets(payload) {
     // 清除匯率要送 '0'：apiRequest 會丟棄空字串，後端收到 0 先會清走舊匯率
     exchange_rate_jpy_hkd: rate === '' ? '0' : rate,
     exchange_rate_krw_hkd: krwRate === '' ? '0' : krwRate,
+  });
+}
+
+/** 旅行日期存入試算表 Budgets 嘅 TRAVEL 三行；淨送呢三行，唔郁預算同匯率。 */
+async function syncTravelDates(payload) {
+  const record = normalizeTravelDatesRecord(payload) ||
+    { from: '', to: '', updatedAt: Number(payload?.updatedAt) || 0 };
+  return apiRequest({
+    action: 'updateBudget',
+    budgets: JSON.stringify(travelDatesToApiRows(record)),
   });
 }
 
@@ -9150,6 +9487,8 @@ async function init() {
   setupParticleEffects();
   setupKeyboardAvoidance();
   setupSettings();
+  setupTravelDatesPersistence();
+  syncTravelDateLine();
   applySettingsToExpenseForm();
   setupIconTapFeedback();
   setupModalSwipeDownClose();
@@ -9163,6 +9502,7 @@ async function init() {
     syncEditTransaction,
     syncDeleteTransaction,
     syncBudgets,
+    syncTravelDates,
     syncClearAllTransactions,
     updateSyncStatusFromQueue,
     isSyncBlocked: () => isMutating,

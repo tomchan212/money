@@ -125,7 +125,15 @@ const OfflineQueue = (function () {
     };
 
     if (op.type === 'clearTransactions') {
-      queue = [...queue.filter((q) => q.type === 'updateBudget'), op];
+      queue = [...queue.filter((q) => q.type === 'updateBudget' || q.type === 'updateTravelDates'), op];
+      save();
+      return op;
+    }
+
+    // 旅行日期淨係最新嗰份有意義：舊嘅未送 op 直接俾新嘅取代，唔好排隊送舊日期
+    if (op.type === 'updateTravelDates') {
+      queue = queue.filter((q) => q.type !== 'updateTravelDates');
+      queue.push(op);
       save();
       return op;
     }

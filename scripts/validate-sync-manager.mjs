@@ -41,6 +41,10 @@ const context = {
     setTimeout: trackedSetTimeout,
     clearTimeout: trackedClearTimeout,
   },
+  document: {
+    hidden: false,
+    addEventListener() {},
+  },
   setTimeout: trackedSetTimeout,
   clearTimeout: trackedClearTimeout,
 };
@@ -76,6 +80,7 @@ async function withHooks(handlers) {
     syncEditTransaction: async () => ({ status: 'SUCCESS' }),
     syncDeleteTransaction: async () => ({ status: 'SUCCESS' }),
     syncBudgets: async () => ({ status: 'SUCCESS' }),
+    syncTravelDates: async () => ({ status: 'SUCCESS' }),
     syncClearAllTransactions: async () => ({ status: 'SUCCESS' }),
     updateSyncStatusFromQueue: (mode) => events.push(['status', mode || null]),
     isSyncBlocked: () => false,
@@ -208,10 +213,51 @@ async function testPermanentFailureToastsOnce() {
   assert.ok(calls >= 2, 'should have attempted sync more than once');
 }
 
+async function testTravelDatesCoalesceAndSync() {
+  const sent = [];
+  await withHooks({
+    syncTravelDates: async (payload) => {
+      sent.push(payload);
+      return { status: 'SUCCESS' };
+    },
+  });
+  OfflineQueue.enqueue({
+    type: 'updateTravelDates',
+    clientId: 'travel-1',
+    payload: { from: '2026-12-25', to: '2026-12-29', updatedAt: 1000 },
+  });
+  OfflineQueue.enqueue({
+    type: 'updateTravelDates',
+    clientId: 'travel-2',
+    payload: { from: '2026-12-26', to: '2026-12-30', updatedAt: 2000 },
+  });
+  assert.equal(OfflineQueue.size(), 1, 'older travel-date op should be replaced');
+  assert.equal(OfflineQueue.peek().payload.updatedAt, 2000);
+
+  // 清空紀錄唔可以刪走未送嘅旅行日期
+  OfflineQueue.enqueue({ type: 'clearTransactions', clientId: 'clear-1', payload: {} });
+  assert.ok(
+    OfflineQueue.getAll().some((op) => op.type === 'updateTravelDates'),
+    'clearTransactions should keep pending travel dates'
+  );
+  // 拎走 clear op，淨測旅行日期同步
+  const clearOp = OfflineQueue.getAll().find((op) => op.type === 'clearTransactions');
+  OfflineQueue.dequeue(clearOp.id);
+
+  await SyncManager.flushQueue();
+  await sleep(20);
+  assert.equal(OfflineQueue.size(), 0, 'travel dates should sync and leave queue');
+  assert.equal(
+    JSON.stringify(sent),
+    JSON.stringify([{ from: '2026-12-26', to: '2026-12-30', updatedAt: 2000 }])
+  );
+}
+
 async function main() {
   await testDeleteMissingIsIdempotent();
   await testEditMissingRecoversAsCreate();
   await testPermanentFailureToastsOnce();
+  await testTravelDatesCoalesceAndSync();
   clearAllTimers();
   console.log('validate-sync-manager: all checks passed');
 }

@@ -142,6 +142,8 @@ const SyncManager = (function () {
         });
       case 'updateBudget':
         return hooks.syncBudgets(op.payload);
+      case 'updateTravelDates':
+        return hooks.syncTravelDates(op.payload);
       case 'clearTransactions':
         return hooks.syncClearAllTransactions();
       default:
