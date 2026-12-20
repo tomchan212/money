@@ -2420,6 +2420,17 @@ function syncTravelDateLine() {
   );
 }
 
+/**
+ * 「目前用咗」跟旅行日期計：有揀旅行日期就只計範圍內（包出發／回程日）嘅紀錄；
+ * 未揀／已清除就計全部（舊行為）。冇日期嘅紀錄唔入範圍。
+ */
+function isTxWithinTravelDates(tx) {
+  if (!travelDates.from || !travelDates.to) return true;
+  const date = parseDate(tx?.date);
+  if (!parseISODateParts(date)) return false;
+  return date >= travelDates.from && date <= travelDates.to;
+}
+
 const dayRangePickerState = {
   mode: 'range', // 'range' (紀錄) | 'single' (記帳/編輯) | 'travel' (旅行日期)
   viewYear: 0,
@@ -2554,6 +2565,7 @@ function applyTravelDateSelection(from, to) {
   travelDates = from <= to ? { from, to } : { from: to, to: from };
   saveTravelDates();
   syncTravelDateLine();
+  renderSummary();
   closeDayRangePicker();
   showToast(`旅行日期 ${formatTravelDayLabel(travelDates.from)} - ${formatTravelDayLabel(travelDates.to)}`, 'success');
 }
@@ -2715,6 +2727,7 @@ function setupDayRangePicker(onChange) {
           travelDates = { from: '', to: '' };
           saveTravelDates();
           syncTravelDateLine();
+          renderSummary();
           closeDayRangePicker();
           showToast('旅行日期已清除', 'success');
         }
@@ -3991,6 +4004,7 @@ function calcPersonWalletSpentBreakdown(person, currency) {
 
   for (const tx of transactions) {
     if (tx.currency !== currency) continue;
+    if (!isTxWithinTravelDates(tx)) continue;
     if (isRepayTransaction(tx) || isLoanTransaction(tx)) continue;
     const share = getPersonShare(tx, person);
     if (isNegligibleMoney(share, currency)) continue;
@@ -4036,6 +4050,7 @@ function calcPersonConsumptionTotal(person, currency, { countTopUpAsSpent = true
   let total = 0;
   for (const tx of transactions) {
     if (tx.currency !== currency) continue;
+    if (!isTxWithinTravelDates(tx)) continue;
     if (!isPersonConsumptionTx(tx, { countTopUpAsSpent })) continue;
     const share = getPersonShare(tx, person);
     if (isNegligibleMoney(share, currency)) continue;
@@ -6182,6 +6197,7 @@ function getPersonSpendRows() {
 
   let rows = transactions.filter((tx) => {
     if (tx.currency !== currency) return false;
+    if (!isTxWithinTravelDates(tx)) return false;
     if (!isPersonSpendExpenseTx(tx)) return false;
     const share = getPersonShare(tx, person);
     if (isNegligibleMoney(share, currency)) return false;
@@ -6209,6 +6225,7 @@ function getPersonSpendChartRows() {
 
   return transactions.filter((tx) => {
     if (tx.currency !== currency) return false;
+    if (!isTxWithinTravelDates(tx)) return false;
     if (!isPersonSpendExpenseTx(tx)) return false;
     const share = getPersonShare(tx, person);
     if (isNegligibleMoney(share, currency)) return false;
