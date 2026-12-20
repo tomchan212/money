@@ -3059,52 +3059,52 @@ function updateSyncStatus(state, syncedAt) {
     const cachedTime = lastSyncedAt
       ? new Date(lastSyncedAt).toLocaleString('zh-Hant', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
       : '';
-    el.textContent = `📦 離線快照${cachedTime ? `（上次同步 ${cachedTime}）` : ''}${pending > 0 ? ` · ${pending} 筆待同步` : ''}${sheetHint}`;
-    el.className = 'sync-status offline';
+    el.title = `📦 離線快照${cachedTime ? `（上次同步 ${cachedTime}）` : ''}${pending > 0 ? ` · ${pending} 筆待同步` : ''}${sheetHint}`;
+    el.className = 'sync-status offline'; el.innerHTML = syncIconHtml(); el.setAttribute('aria-label', el.title);
     el.disabled = false;
     if (refreshBtn) refreshBtn.disabled = isRefreshBlocked();
     return;
   }
 
   if (state === 'offline') {
-    el.textContent = `📴 已離線（${pending} 筆待同步）${sheetHint}`;
-    el.className = 'sync-status offline';
+    el.title = `📴 已離線（${pending} 筆待同步）${sheetHint}`;
+    el.className = 'sync-status offline'; el.innerHTML = syncIconHtml(); el.setAttribute('aria-label', el.title);
     el.disabled = false;
     return;
   }
 
   if (state === 'retry') {
-    el.textContent =
+    el.title =
       pending > 0
         ? `⚠️ 同步失敗（${pending} 筆），稍後自動重試${sheetHint}`
         : `⚠️ 同步失敗，稍後自動重試${sheetHint}`;
-    el.className = 'sync-status error';
+    el.className = 'sync-status error'; el.innerHTML = syncIconHtml(); el.setAttribute('aria-label', el.title);
     el.disabled = false;
     if (refreshBtn) refreshBtn.disabled = isRefreshBlocked();
     return;
   }
 
   if (state === 'error') {
-    el.textContent =
+    el.title =
       pending > 0
         ? `⚠️ 同步唔到（${pending} 筆），稍後再試${sheetHint}`
         : `⚠️ 無法連線試算表${sheetHint}`;
-    el.className = 'sync-status error';
+    el.className = 'sync-status error'; el.innerHTML = syncIconHtml(); el.setAttribute('aria-label', el.title);
     el.disabled = false;
     if (refreshBtn) refreshBtn.disabled = isRefreshBlocked();
     return;
   }
 
   if (state === 'pending' || (state === 'syncing' && pending > 0)) {
-    el.innerHTML = syncIconHtml() + ` 同步中（${pending} 筆）${sheetHint}`;
-    el.className = 'sync-status syncing';
+    el.innerHTML = syncIconHtml(); el.title = `同步中（${pending} 筆）${sheetHint}`;
+    el.className = 'sync-status syncing'; el.setAttribute('aria-label', el.title);
     el.disabled = true;
     return;
   }
 
   if (state === 'syncing') {
-    el.innerHTML = syncIconHtml() + ` 同步中…${sheetHint}`;
-    el.className = 'sync-status syncing';
+    el.innerHTML = syncIconHtml(); el.title = `同步中…${sheetHint}`;
+    el.className = 'sync-status syncing'; el.setAttribute('aria-label', el.title);
     el.disabled = true;
     return;
   }
@@ -3115,13 +3115,11 @@ function updateSyncStatus(state, syncedAt) {
     minute: '2-digit',
     second: '2-digit',
   });
-  el.innerHTML = syncIconHtml() + ` 已同步 ${time}${sheetHint}`;
+  el.innerHTML = syncIconHtml(); el.title = `已同步 ${time}${sheetHint}`;
   el.className = 'sync-status synced';
   el.disabled = false;
   if (refreshBtn) refreshBtn.disabled = isRefreshBlocked();
-  el.title = endpoint.spreadsheetUrl
-    ? `${endpoint.label}\n${endpoint.spreadsheetUrl}`
-    : endpoint.label;
+  el.setAttribute('aria-label', el.title);
 }
 
 function updateSyncStatusFromQueue(mode) {
