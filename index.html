@@ -16,11 +16,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261220icononly">
-  <script src="offlineQueue.js?v=20261220icononly" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261220traveldate">
+  <script src="offlineQueue.js?v=20261220traveldate" defer></script>
   <script src="syncManager.js?v=20260809syncfix" defer></script>
-  <script src="embedded-icons.js?v=20261220icononly" defer></script>
-  <script src="app.js?v=20261220icononly" defer></script>
+  <script src="embedded-icons.js?v=20261220traveldate" defer></script>
+  <script src="app.js?v=20261220traveldate" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -104,6 +104,11 @@
             <div class="home-spent-title"><img class="ui-icon ui-icon-label" data-embedded-icon="loan" src="icons/expense.png" alt="" aria-hidden="true" decoding="async"> 目前用咗</div>
             <button type="button" class="currency-view-trigger" data-open-currency-view aria-haspopup="dialog" aria-label="揀幣別：JPY"><span class="currency-view-trigger-icon"></span><span class="currency-view-trigger-label">JPY</span><span class="currency-view-trigger-chevron" aria-hidden="true">▾</span></button>
           </div>
+          <button type="button" class="travel-date-line" id="travel-date-trigger" aria-haspopup="dialog" aria-controls="day-range-modal" aria-label="揀旅行日期">
+            <span class="travel-date-label">旅行日期</span>
+            <span class="travel-date-value" id="travel-date-value">揀日期</span>
+            <span class="travel-date-chevron" aria-hidden="true">▾</span>
+          </button>
           <div class="currency-section" data-currency-panel="jpy">
             <div class="currency-section-body">
               <div class="home-spent-currency">

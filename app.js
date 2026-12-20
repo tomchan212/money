@@ -2377,8 +2377,51 @@ function daysInMonth(y, m) {
   return new Date(y, m, 0).getDate();
 }
 
+const TRAVEL_DATES_STORAGE_KEY = 'money-travel-dates';
+let travelDates = loadTravelDates();
+
+function loadTravelDates() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TRAVEL_DATES_STORAGE_KEY) || 'null');
+    const from = parseISODateParts(saved?.from) ? saved.from : '';
+    const to = parseISODateParts(saved?.to) ? saved.to : '';
+    if (from && to) return from <= to ? { from, to } : { from: to, to: from };
+  } catch (_) {}
+  return { from: '', to: '' };
+}
+
+function saveTravelDates() {
+  try {
+    if (travelDates.from && travelDates.to) {
+      localStorage.setItem(TRAVEL_DATES_STORAGE_KEY, JSON.stringify(travelDates));
+    } else {
+      localStorage.removeItem(TRAVEL_DATES_STORAGE_KEY);
+    }
+  } catch (_) {}
+}
+
+function formatTravelDayLabel(iso) {
+  const parts = parseISODateParts(iso);
+  if (!parts) return '';
+  return `${String(parts.d).padStart(2, '0')}/${String(parts.m).padStart(2, '0')}`;
+}
+
+function syncTravelDateLine() {
+  const value = $('#travel-date-value');
+  if (!value) return;
+  value.textContent = travelDates.from && travelDates.to
+    ? `${formatTravelDayLabel(travelDates.from)} - ${formatTravelDayLabel(travelDates.to)}`
+    : '揀日期';
+  $('#travel-date-trigger')?.setAttribute(
+    'aria-label',
+    travelDates.from && travelDates.to
+      ? `旅行日期 ${value.textContent}，撳嚟更改`
+      : '揀旅行日期'
+  );
+}
+
 const dayRangePickerState = {
-  mode: 'range', // 'range' (紀錄) | 'single' (記帳/編輯)
+  mode: 'range', // 'range' (紀錄) | 'single' (記帳/編輯) | 'travel' (旅行日期)
   viewYear: 0,
   viewMonth: 0, // 1-12
   anchor: null,
@@ -2428,16 +2471,24 @@ function getQuickDayValueLabel() {
 
 function updateDayPickerChrome() {
   const isSingle = dayRangePickerState.mode === 'single';
+  const isTravel = dayRangePickerState.mode === 'travel';
   const title = $('#day-range-modal-title');
   if (title) {
-    title.innerHTML = isSingle
-      ? `${uiIconHtml('date', 'title')} 揀日期`
-      : `${uiIconHtml('date', 'title')} 揀日期範圍`;
+    title.innerHTML = isTravel
+      ? `${uiIconHtml('date', 'title')} 揀旅行日期`
+      : isSingle
+        ? `${uiIconHtml('date', 'title')} 揀日期`
+        : `${uiIconHtml('date', 'title')} 揀日期範圍`;
   }
   const allBtn = document.querySelector('.day-range-quick-btn[data-day-quick="all"]');
-  allBtn?.classList.toggle('hidden', isSingle);
+  if (allBtn) {
+    allBtn.textContent = isTravel ? '清除' : '全部';
+    allBtn.classList.toggle('hidden', isSingle || (isTravel && !travelDates.from));
+  }
+  const todayBtn = document.querySelector('.day-range-quick-btn[data-day-quick="today"]');
+  todayBtn?.classList.toggle('hidden', isTravel);
   const quick = $('.day-range-quick');
-  quick?.classList.toggle('day-range-quick-single', isSingle);
+  quick?.classList.toggle('day-range-quick-single', isSingle || isTravel);
 }
 
 function openDayRangePicker() {
@@ -2469,6 +2520,20 @@ function openSingleDayPicker(inputId) {
   openModal(els.dayRangeModal);
 }
 
+function openTravelDatePicker() {
+  const seed = travelDates.from || todayISO();
+  const parts = parseISODateParts(seed) || parseISODateParts(todayISO());
+  dayRangePickerState.mode = 'travel';
+  dayRangePickerState.singleTargetId = null;
+  dayRangePickerState.singleValue = '';
+  dayRangePickerState.viewYear = parts.y;
+  dayRangePickerState.viewMonth = parts.m;
+  dayRangePickerState.anchor = null;
+  updateDayPickerChrome();
+  renderDayRangePicker();
+  openModal(els.dayRangeModal);
+}
+
 function closeDayRangePicker() {
   dayRangePickerState.anchor = null;
   dayRangePickerState.mode = 'range';
@@ -2483,6 +2548,14 @@ function applyDayRangeSelection(from, to, { close = true } = {}) {
   dayRangePickerState.onChange?.();
   if (close) closeDayRangePicker();
   else renderDayRangePicker();
+}
+
+function applyTravelDateSelection(from, to) {
+  travelDates = from <= to ? { from, to } : { from: to, to: from };
+  saveTravelDates();
+  syncTravelDateLine();
+  closeDayRangePicker();
+  showToast(`旅行日期 ${formatTravelDayLabel(travelDates.from)} - ${formatTravelDayLabel(travelDates.to)}`, 'success');
 }
 
 function applySingleDaySelection(iso, { close = true } = {}) {
@@ -2504,6 +2577,16 @@ function updateDayRangeStatus() {
   }
 
   const anchor = dayRangePickerState.anchor;
+  if (dayRangePickerState.mode === 'travel') {
+    if (anchor) {
+      status.textContent = `出發：${formatTravelDayLabel(anchor)}｜再撳回程日`;
+    } else if (travelDates.from && travelDates.to) {
+      status.textContent = `目前：${formatTravelDayLabel(travelDates.from)} - ${formatTravelDayLabel(travelDates.to)}｜先撳出發日，再撳回程日`;
+    } else {
+      status.textContent = '先撳出發日，再撳回程日';
+    }
+    return;
+  }
   if (anchor) {
     status.textContent = `開始：${anchor}｜再撳結束日`;
     return;
@@ -2521,13 +2604,18 @@ function renderDayRangePicker() {
 
   const isSingle = mode === 'single';
   const selectedSingle = isSingle ? dayRangePickerState.singleValue || '' : '';
-  const from = isSingle ? '' : anchor || listFilters.dayFrom || '';
-  const to = isSingle ? '' : anchor ? '' : listFilters.dayTo || '';
+  const savedRange = mode === 'travel' ? travelDates : listFilters;
+  const from = isSingle ? '' : anchor || savedRange.dayFrom || savedRange.from || '';
+  const to = isSingle ? '' : anchor ? '' : savedRange.dayTo || savedRange.to || '';
   const draftFrom = from && to ? (from <= to ? from : to) : from;
   const draftTo = from && to ? (from <= to ? to : from) : '';
 
   $$('.day-range-quick-btn').forEach((btn) => {
     const quick = btn.dataset.dayQuick;
+    if (mode === 'travel') {
+      btn.classList.remove('is-active');
+      return;
+    }
     if (isSingle) {
       btn.classList.toggle('is-active', quick === 'today' && selectedSingle === todayISO());
       return;
@@ -2585,6 +2673,10 @@ function handleDayRangeDayClick(iso) {
   }
   const start = dayRangePickerState.anchor;
   dayRangePickerState.anchor = null;
+  if (dayRangePickerState.mode === 'travel') {
+    applyTravelDateSelection(start, iso);
+    return;
+  }
   applyDayRangeSelection(start, iso, { close: true });
 }
 
@@ -2618,6 +2710,16 @@ function setupDayRangePicker(onChange) {
   $$('.day-range-quick-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const quick = btn.dataset.dayQuick;
+      if (dayRangePickerState.mode === 'travel') {
+        if (quick === 'all') {
+          travelDates = { from: '', to: '' };
+          saveTravelDates();
+          syncTravelDateLine();
+          closeDayRangePicker();
+          showToast('旅行日期已清除', 'success');
+        }
+        return;
+      }
       if (dayRangePickerState.mode === 'single') {
         if (quick === 'today') applySingleDaySelection(todayISO(), { close: true });
         return;
@@ -2632,6 +2734,8 @@ function setupDayRangePicker(onChange) {
     handleDayRangeDayClick(btn.dataset.day);
   });
 
+  $('#travel-date-trigger')?.addEventListener('click', openTravelDatePicker);
+  syncTravelDateLine();
   $('#expense-date-trigger')?.addEventListener('click', () => openSingleDayPicker('expense-date'));
   $('#edit-date-trigger')?.addEventListener('click', () => openSingleDayPicker('edit-date'));
   syncDatePickerDisplay('expense-date');

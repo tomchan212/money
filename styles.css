@@ -993,6 +993,44 @@ button.currency-label.currency-icon-only .ui-icon-currency {
   margin-bottom: 0;
 }
 
+/* 旅行日期：目前用咗下面細細粒一行，撳開日曆揀出發／回程 */
+.travel-date-line {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  min-height: 1.75rem;
+  margin: -0.15rem 0 0.4rem;
+  padding: 0.15rem 0.1rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.travel-date-label {
+  font-weight: 700;
+}
+
+.travel-date-value {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.travel-date-chevron {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.travel-date-line:active {
+  opacity: 0.65;
+}
+
 .home-spent-title {
   font-size: var(--type-label);
   font-weight: 700;
