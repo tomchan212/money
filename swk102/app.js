@@ -1,0 +1,66 @@
+const D=window.DATA,$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('swk102-'+k))??d}catch{return d}},set(k,v){localStorage.setItem('swk102-'+k,JSON.stringify(v))}};
+let tab='map',query='';
+const tabs=[['map','🗺️ 考試地圖'],['stars','⭐ 星級重點'],['cards','🃏 學習卡'],['mcq','✏️ MCQ測驗'],['lessons','📖 L1-L9'],['sq','📝 SQ/LQ'],['plan','📅 逐日計劃']];
+$('#tabs').innerHTML=tabs.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+$('#search').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
+const match=s=>!query||JSON.stringify(s).toLowerCase().includes(query);
+function cd(){const ms=new Date('2026-12-29T19:00:00+08:00')-Date.now();$('#cd').textContent=ms>0?`仲有 ${Math.floor(ms/864e5)} 日 ${Math.floor(ms/36e5)%24} 小時`:'考試加油！'}
+cd();setInterval(cd,60000);
+function render(){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ ({map,stars,cards,mcq,lessons,sq,plan}[tab])();window.scrollTo(0,0)}
+function map(){$('#app').innerHTML=D.examMap.filter(match).map(p=>`<div class="card"><h2>${esc(p.part)}</h2><p>${esc(p.format)}</p><p><span class="hi">${esc(p.marks)}</span> · ${esc(p.minutes)}</p><ul>${p.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`).join('')
+ +`<div class="card"><h2>📌 考試規矩</h2><ul>${D.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`
+ +`<div class="card"><h2>👥 案主類型</h2>${D.clients.map(c=>`<h3>${esc(c.zh)} <span class="en">${esc(c.en)}</span></h3><ul>${c.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`).join('')}</div>`}
+function stars(){$('#app').innerHTML=D.stars.filter(match).map(s=>`<div class="card"><h2><span class="star">${'★'.repeat(s.stars)}</span> ${esc(s.title)}</h2><p>${esc(s.detail)}</p><p class="en">${esc(s.source)}</p></div>`).join('')
+ +`<div class="card"><h2>⚠️ unverified（逐字稿聽唔清）</h2><ul>${D.unverified.map(u=>`<li>${esc(u)}</li>`).join('')}</ul></div>`}
+let ci=store.get('ci',0),flipped=false,known=store.get('known',{});
+function cards(){const list=D.cards.filter(match);if(!list.length)return $('#app').innerHTML='<div class="card">搵唔到</div>';
+ ci=Math.min(ci,list.length-1);const c=list[ci],kc=Object.values(known).filter(Boolean).length;
+ $('#app').innerHTML=`<p>${ci+1}/${list.length} · 識 ${kc} 張</p><div class="prog"><i style="width:${kc/D.cards.length*100}%"></i></div>
+ <div class="card flash" id="flash">${flipped?`<div class="back">${esc(c.back)}</div>`:`<p class="en">${esc(c.cat)}</p><div class="front">${esc(c.front)}</div><p>撳一下翻答案 👆</p>`}</div>
+ <button class="act ghost" id="prev">⬅ 上一張</button><button class="act" id="next">下一張 ➡</button>
+ <button class="act ghost" id="shuffle">🔀 洗牌</button>
+ <button class="act" id="know">${known[c.front]?'✅ 識咗':'標記識'}</button>`;
+ $('#flash').onclick=()=>{flipped=!flipped;cards()};
+ $('#prev').onclick=()=>{ci=(ci-1+list.length)%list.length;flipped=false;store.set('ci',ci);cards()};
+ $('#next').onclick=()=>{ci=(ci+1)%list.length;flipped=false;store.set('ci',ci);cards()};
+ $('#shuffle').onclick=()=>{ci=Math.floor(Math.random()*list.length);flipped=false;cards()};
+ $('#know').onclick=()=>{known[c.front]=!known[c.front];store.set('known',known);cards()};}
+let answered=store.get('mcq',{});
+function mcq(){const cats=['全部',...new Set(D.mcqs.map(m=>m.cat))];const sel=store.get('cat','全部');
+ const list=D.mcqs.filter(m=>(sel==='全部'||m.cat===sel)&&match(m));
+ const done=D.mcqs.filter(m=>answered[m.id]!==undefined),right=done.filter(m=>answered[m.id]===m.answer).length;
+ $('#app').innerHTML=`<div class="card"><h2>✏️ MCQ ${D.mcqs.length} 題</h2><p>已答 ${done.length} · 答啱 ${right} ${done.length?'('+Math.round(right/done.length*100)+'%)':''}</p>
+ <div class="prog"><i style="width:${done.length/D.mcqs.length*100}%"></i></div>
+ <button class="act ghost" id="reset">重做全部</button></div>
+ <select id="cat">${cats.map(c=>`<option ${c===sel?'selected':''}>${esc(c)}</option>`).join('')}</select>`
+ +list.map((m,i)=>`<div class="card"><p class="en">${esc(m.cat)}</p><h3>${i+1}. ${esc(m.q)}</h3>
+ ${m.options.map((o,j)=>{const a=answered[m.id];const cls=a===undefined?'':j===m.answer?'right':j===a?'wrong':'';
+ return `<button class="opt ${cls}" data-id="${m.id}" data-j="${j}">${'ABCD'[j]}. ${esc(o)}</button>`}).join('')}
+ ${answered[m.id]!==undefined?`<p>${answered[m.id]===m.answer?'✅ 啱！':'❌ 唔啱，答案係 '+'ABCD'[m.answer]}</p><p>${esc(m.explain)}</p>`:''}</div>`).join('');
+ $('#cat').onchange=e=>{store.set('cat',e.target.value);mcq()};
+ $('#reset').onclick=()=>{answered={};store.set('mcq',answered);mcq()};
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{answered[b.dataset.id]=+b.dataset.j;store.set('mcq',answered);mcq()});}
+function lessons(){$('#app').innerHTML=D.lessons.filter(match).map(l=>`<div class="card"><h2>${esc(l.code)} ${esc(l.titleZh)} <span class="star">${'★'.repeat(l.stars||0)}</span></h2>
+ <p class="en">${esc(l.titleEn)}</p>${l.concepts.map(c=>`<h3>${esc(c.en)}</h3><p>${esc(c.zh)}</p>`).join('')}
+ <p>💡 例：${esc(l.example)}</p><p><span class="hi">高分句：${esc(l.highScore)}</span></p><p class="en">${esc(l.source)}</p></div>`).join('')
+ +`<div class="card"><h2>🔄 GIM 六步</h2>${D.gim.map(g=>`<h3>${esc(g.stage)} ${esc(g.zh)}</h3><p><b>Definition</b> ${esc(g.definition)}</p><p><b>Purpose</b> ${esc(g.purpose)}</p><p><b>Task</b> ${esc(g.task)}</p><p><b>Skill</b> ${esc(g.skill)}</p>`).join('')}</div>`
+ +`<div class="card"><h2>🤝 七大原則</h2>${D.principles.map(p=>`<h3>${esc(p.zh)} <span class="en">${esc(p.en)}</span></h3><p>${esc(p.focus)}</p><ul>${p.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p>例：${esc(p.example)}</p>`).join('')}</div>`}
+function sq(){$('#app').innerHTML=D.lessons.filter(match).map(l=>`<div class="card"><h2>${esc(l.code)} SQ</h2><h3>${esc(l.sq.question)}</h3>
+ <button class="act ghost" onclick="this.nextElementSibling.classList.toggle('hide')">遮/睇答案</button>
+ <ul class="hide">${l.sq.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>
+ <h2>${esc(l.code)} LQ 個案大綱</h2><h3>${esc(l.lq.question)}</h3>
+ <button class="act ghost" onclick="this.nextElementSibling.classList.toggle('hide')">遮/睇大綱</button>
+ <ol class="hide">${l.lq.outline.map(p=>`<li>${esc(p)}</li>`).join('')}</ol></div>`).join('')
+ +`<div class="card"><h2>🧠 64 題自測（遮答案）</h2>${D.questions.filter(match).map(q=>`<h3>${esc(q.topic)}：${esc(q.question)}</h3>
+ <button class="act ghost" onclick="this.nextElementSibling.classList.toggle('hide')">遮/睇要點</button>
+ <ul class="hide">${q.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`).join('')}</div>`}
+let dayDone=store.get('days',{});
+function plan(){$('#app').innerHTML=D.plan.map((p,i)=>`<div class="card"><h2>${dayDone[i]?'✅':'⬜'} ${esc(p.date)}</h2>
+ <p><span class="hi">${esc(p.load)}</span></p><p>${esc(p.detail)}</p>
+ <button class="act" data-i="${i}">${dayDone[i]?'取消完成':'完成'}</button></div>`).join('')
+ +`<div class="card"><h2>🎒 考前清單</h2><ul>${D.checklist.map(c=>`<li>${esc(c.label||c)}</li>`).join('')}</ul></div>`;
+ document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{dayDone[b.dataset.i]=!dayDone[b.dataset.i];store.set('days',dayDone);plan()});}
+render();
