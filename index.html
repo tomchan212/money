@@ -16,11 +16,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261220travelpersist">
-  <script src="offlineQueue.js?v=20261220travelpersist" defer></script>
-  <script src="syncManager.js?v=20261220travelpersist" defer></script>
-  <script src="embedded-icons.js?v=20261220travelpersist" defer></script>
-  <script src="app.js?v=20261220travelpersist" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225preview">
+  <script src="offlineQueue.js?v=20261225preview" defer></script>
+  <script src="syncManager.js?v=20261225preview" defer></script>
+  <script src="embedded-icons.js?v=20261225preview" defer></script>
+  <script src="app.js?v=20261225preview" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -1490,6 +1490,67 @@
       </div>
       <div id="detail-modal-body" class="detail-body"></div>
       <button type="button" class="btn btn-primary btn-block" id="detail-edit-btn"><img class="ui-icon ui-icon-btn" data-embedded-icon="custom" src="icons/edit.png" alt="" aria-hidden="true" decoding="async"> 編輯此紀錄</button>
+    </div>
+  </div>
+
+  <!-- Expense Preview Modal （記錄俾錢 preview：好似紀錄詳情，入面可改，確認先儲存） -->
+  <div id="expense-preview-modal" class="modal hidden" role="dialog" aria-labelledby="expense-preview-title" aria-modal="true">
+    <div class="modal-backdrop" data-close-expense-preview></div>
+    <div class="modal-content modal-content-detail expense-preview-content">
+      <div class="modal-header">
+        <h3 id="expense-preview-title"><img class="ui-icon ui-icon-title" src="icons/detail.png" alt="" aria-hidden="true" loading="lazy" decoding="async"> 預覽紀錄</h3>
+        <button type="button" class="modal-close" data-close-expense-preview aria-label="取消">&times;</button>
+      </div>
+      <div id="expense-preview-body" class="detail-body"></div>
+      <p id="expense-preview-error" class="expense-preview-error hidden" role="alert"></p>
+      <div class="expense-preview-fields" aria-label="喺預覽入面修改">
+        <label>金額
+          <input type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" id="preview-amount">
+        </label>
+        <label>日期
+          <input type="date" id="preview-date">
+        </label>
+        <label>分類
+          <select id="preview-category"></select>
+        </label>
+        <label id="preview-custom-category-row" class="hidden">自定分類名稱
+          <input type="text" id="preview-custom-category" placeholder="例：溫泉、門票">
+        </label>
+        <label class="expense-preview-field-wide">項目描述（選填）
+          <input type="text" id="preview-description" placeholder="例：叙叙苑燒肉、地鐵">
+        </label>
+        <label>幣別
+          <select id="preview-currency">
+            <option value="JPY">JPY 日圓</option>
+            <option value="HKD">HKD 港幣</option>
+            <option value="KRW">KRW 韓圜</option>
+          </select>
+        </label>
+        <label>邊個俾錢
+          <select id="preview-payer">
+            <option value="A">男孩</option>
+            <option value="B">女生</option>
+          </select>
+        </label>
+        <label>樣嘢點計
+          <select id="preview-split-mode">
+            <option value="SPLIT_5050">一人一半</option>
+            <option value="FOR_A">男孩自己嘅</option>
+            <option value="FOR_B">女生自己嘅</option>
+          </select>
+        </label>
+        <label>點樣俾
+          <select id="preview-payment-method">
+            <option value="">現金／其他</option>
+            <option value="SUICA">Suica</option>
+            <option value="WOWPASS">WOWPASS</option>
+          </select>
+        </label>
+      </div>
+      <div class="expense-preview-actions">
+        <button type="button" class="btn btn-ghost btn-block" id="expense-preview-cancel-btn">取消</button>
+        <button type="button" class="btn btn-primary btn-block" id="expense-preview-confirm-btn">確認記錄 <img class="ui-icon ui-icon-btn" src="icons/confirm.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
+      </div>
     </div>
   </div>
 

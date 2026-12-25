@@ -402,6 +402,7 @@ const els = {
   budgetModal: $('#budget-modal'),
   editModal: $('#edit-modal'),
   detailModal: $('#detail-modal'),
+  expensePreviewModal: $('#expense-preview-modal'),
   personSpendModal: $('#person-spend-modal'),
   personSpendChartModal: $('#person-spend-chart-modal'),
   personSpendChartDetailModal: $('#person-spend-chart-detail-modal'),
@@ -4938,6 +4939,255 @@ function buildTransactionDetailHtml(tx) {
   return html;
 }
 
+
+/* ===== 記錄俾錢 preview：撳記錄先出預覽（紀錄詳情樣），入面可改，確認先儲存，取消唔儲存 ===== */
+let expensePreviewError = '';
+
+function collectExpenseDraft() {
+  expensePreviewError = '';
+  const fail = (msg) => { expensePreviewError = msg; return null; };
+  const form = new FormData(els.expenseForm);
+  const category = resolveCategory($('#expense-category'), $('#expense-custom-category'));
+  if (!category) return fail('請輸入自定分類名稱');
+
+  const topUpWallet = walletByCategory(category);
+  const paymentMethod =
+    topUpWallet ? PAYMENT_CASH : getExpensePaymentMethodValue('expense');
+  const payWallet = walletByPayment(paymentMethod);
+  let currency = $('#expense-currency').value;
+  const payer = $('#expense-payer').value === 'B' ? 'B' : 'A';
+  let splitMode = getExpenseSplitModeValue('expense');
+  if (topUpWallet) {
+    currency = topUpWallet.currency;
+  } else if (payWallet) {
+    currency = payWallet.currency;
+  }
+  if (topUpWallet) {
+    if (splitMode === 'SPLIT_5050') splitMode = selfSplitForPayer(payer);
+  }
+  const rawDescription = String(form.get('description') || '').trim();
+  const description = payWallet
+    ? encodeWalletPayDescription(payWallet, rawDescription)
+    : stripWalletMarkers(rawDescription);
+
+  const tx = {
+    date: form.get('date') || $('#expense-date')?.value || '',
+    category,
+    description,
+    currency,
+    amount: Number(form.get('amount')),
+    payer,
+    split_mode: splitMode,
+    payment_method: paymentMethod,
+    time: nowLocalTimeHM(),
+  };
+
+  if (!tx.date) return fail('請揀日期');
+  if (!(tx.amount > 0)) return fail('請填寫有效金額');
+
+  if (payWallet) {
+    const walletPayer = tx.payer === 'B' ? 'B' : 'A';
+    const wallet = calcWallet(payWallet, walletPayer);
+    if (tx.amount - wallet.balance > moneyEpsilon(payWallet.currency)) {
+      return fail(
+        `${personName(walletPayer)} 嘅 ${payWallet.label} 餘額不足（而家 ${formatMoney(wallet.balance, payWallet.currency)}）`
+      );
+    }
+  }
+
+  const extras = getPartialExtras('expense');
+  const partialHalf =
+    canUseExpensePartialExtras('expense') && extras.half > 0 ? extras.half : 0;
+  const partialForOther =
+    canUseExpensePartialExtras('expense') && extras.forOther > 0
+      ? extras.forOther
+      : 0;
+  const partialAmount = partialHalf || partialForOther;
+  const selfPart = partialAmount > 0 ? tx.amount - partialAmount : tx.amount;
+  if (partialAmount > 0) {
+    if (selfPart <= moneyEpsilon(currency)) {
+      return fail(partialForOther > 0 ? '部分金額要小過總金額' : '一人一半總額要小過總金額');
+    }
+    if (partialAmount >= tx.amount - moneyEpsilon(currency)) {
+      return fail(partialForOther > 0 ? '部分金額要小過總金額' : '一人一半總額要小過總金額');
+    }
+  }
+
+  const otherPerson = expenseOtherPerson(payer);
+  const txsToCreate =
+    partialHalf > 0
+      ? [
+          { ...tx, amount: selfPart, split_mode: selfSplitForPayer(payer) },
+          { ...tx, amount: partialHalf, split_mode: 'SPLIT_5050' },
+        ]
+      : partialForOther > 0
+        ? [
+            { ...tx, amount: selfPart, split_mode: selfSplitForPayer(payer) },
+            { ...tx, amount: partialForOther, split_mode: selfSplitForPayer(otherPerson) },
+          ]
+        : [tx];
+
+  return { tx, txsToCreate };
+}
+
+function renderExpensePreview(draft) {
+  const body = $('#expense-preview-body');
+  if (!body || !draft) return;
+  let html = buildTransactionDetailHtml(enrichTransaction({ ...draft.tx }));
+  if (draft.txsToCreate.length > 1) {
+    const parts = draft.txsToCreate
+      .map((item) => `${formatMoney(item.amount, item.currency)}（${SPLIT_LABELS[item.split_mode] || item.split_mode}）`)
+      .join(' + ');
+    html += `<p class="expense-preview-split-note">確認後會拆成 ${draft.txsToCreate.length} 筆：${escapeHtml(parts)}</p>`;
+  }
+  body.innerHTML = html;
+  bindDetailTriggers(body);
+  const err = $('#expense-preview-error');
+  if (err) { err.textContent = ''; err.classList.add('hidden'); }
+}
+
+function populateExpensePreviewFields(draft) {
+  const categorySelect = $('#preview-category');
+  if (categorySelect && !categorySelect.options.length) {
+    CATEGORY_PICKER_GROUPS.forEach((group) => {
+      group.items.forEach((item) => {
+        const opt = document.createElement('option');
+        opt.value = item.value;
+        opt.textContent = item.label;
+        categorySelect.appendChild(opt);
+      });
+    });
+  }
+  const formCategory = $('#expense-category')?.value || '';
+  const isCustom = formCategory === CUSTOM_CATEGORY || !getCategoryPickerItem(formCategory);
+  if (categorySelect) categorySelect.value = isCustom ? CUSTOM_CATEGORY : formCategory;
+  const customRow = $('#preview-custom-category-row');
+  const customInput = $('#preview-custom-category');
+  if (customInput) {
+    customInput.value = isCustom
+      ? ($('#expense-custom-category')?.value || draft.tx.category || '')
+      : '';
+  }
+  customRow?.classList.toggle('hidden', !isCustom);
+
+  $('#preview-amount').value = $('#expense-amount')?.value || '';
+  $('#preview-date').value = draft.tx.date || '';
+  $('#preview-description').value = stripWalletMarkers($('#expense-description')?.value || '');
+  $('#preview-currency').value = draft.tx.currency;
+  $('#preview-payer').value = draft.tx.payer;
+  $('#preview-split-mode').value = draft.tx.split_mode;
+  $('#preview-payment-method').value = draft.tx.payment_method || PAYMENT_CASH;
+}
+
+/* 將 preview 入面嘅修改寫返去原本表單，取消之後表單保留最新值，確認就用同一條 save path */
+function syncExpensePreviewToForm() {
+  const amountInput = $('#expense-amount');
+  const previewAmount = $('#preview-amount')?.value ?? '';
+  if (amountInput && amountInput.value !== previewAmount) {
+    amountInput.value = previewAmount;
+    const extras = getPartialExtras('expense');
+    if (extras.half > 0 || extras.forOther > 0) clearAllExpensePartialExtras('expense');
+  }
+  setFormDateValue('expense-date', $('#preview-date')?.value || '');
+  const descInput = $('#expense-description');
+  if (descInput) descInput.value = $('#preview-description')?.value || '';
+
+  const categorySelect = $('#preview-category');
+  const categoryInput = $('#expense-category');
+  const customInput = $('#expense-custom-category');
+  if (categorySelect && categoryInput) {
+    categoryInput.value = categorySelect.value;
+    if (customInput) {
+      customInput.value =
+        categorySelect.value === CUSTOM_CATEGORY
+          ? ($('#preview-custom-category')?.value || '')
+          : '';
+    }
+    $('#expense-custom-category-row')?.classList.toggle(
+      'hidden',
+      categorySelect.value !== CUSTOM_CATEGORY
+    );
+    const wrap = getCategoryPickerWrap('expense-category');
+    syncCategoryPickerTrigger(wrap, categorySelect.value);
+    const picker = wrap?.querySelector('.category-picker');
+    if (picker) syncCategoryPicker(picker, categorySelect.value);
+  }
+  $('#preview-custom-category-row')?.classList.toggle(
+    'hidden',
+    categorySelect?.value !== CUSTOM_CATEGORY
+  );
+
+  setExpenseEssentials('expense', {
+    currency: $('#preview-currency')?.value,
+    payer: $('#preview-payer')?.value,
+    split: $('#preview-split-mode')?.value,
+    payment: $('#preview-payment-method')?.value ?? PAYMENT_CASH,
+  });
+  updateMoneyPrefix($('#expense-amount-prefix'), $('#expense-currency')?.value);
+  applyExpenseCategoryConstraints('expense', {
+    onCurrencyChange: (currency) => updateMoneyPrefix($('#expense-amount-prefix'), currency),
+  });
+}
+
+function refreshExpensePreview() {
+  syncExpensePreviewToForm();
+  const draft = collectExpenseDraft();
+  const err = $('#expense-preview-error');
+  if (!draft) {
+    if (err) { err.textContent = expensePreviewError; err.classList.remove('hidden'); }
+    return null;
+  }
+  renderExpensePreview(draft);
+  return draft;
+}
+
+function openExpensePreview() {
+  if (isMutating) return;
+  const draft = collectExpenseDraft();
+  if (!draft) {
+    showToast(expensePreviewError, 'error');
+    return;
+  }
+  populateExpensePreviewFields(draft);
+  renderExpensePreview(draft);
+  openModal(els.expensePreviewModal);
+}
+
+async function confirmExpensePreview() {
+  const draft = refreshExpensePreview();
+  if (!draft) {
+    showToast(expensePreviewError, 'error');
+    return;
+  }
+  if (!beginMutation()) return;
+  closeModal(els.expensePreviewModal);
+  const txsToCreate = draft.txsToCreate;
+  try {
+    await withSubmitLoading(async () => {
+      let location = '';
+      try {
+        location = await captureCurrentLocation();
+      } catch (_) {}
+      txsToCreate.forEach((item) => enqueueCreate({ ...item, location }));
+    });
+
+    els.expenseForm.reset();
+    setFormDateValue('expense-date', todayISO());
+    setCategoryPickerOpen(getCategoryPickerWrap('expense-category'), false);
+    $('#expense-custom-category').value = '';
+    clearAllExpensePartialExtras('expense');
+    applySettingsToExpenseForm();
+    showToast(
+      `${uiIconHtml('success', 'btn')} 已新增${txsToCreate.length > 1 ? ` ${txsToCreate.length} 筆` : ''}`,
+      'success'
+    );
+    SyncManager.scheduleSync();
+    onRecordSyncComplete();
+  } finally {
+    endMutation();
+  }
+}
+
 function showDetailContent(key) {
   const tx = findTransactionByKey(key);
   if (!tx) {
@@ -8779,145 +9029,22 @@ function setupEventListeners() {
 
   $('#edit-delete-btn')?.addEventListener('click', deleteTransactionRecord);
 
-  els.expenseForm.addEventListener('submit', async (e) => {
+  els.expenseForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!beginMutation()) return;
-
-    const form = new FormData(els.expenseForm);
-    const category = resolveCategory($('#expense-category'), $('#expense-custom-category'));
-    if (!category) {
-      endMutation();
-      showToast('請輸入自定分類名稱', 'error');
-      return;
-    }
-
-    const topUpWallet = walletByCategory(category);
-    const paymentMethod =
-      topUpWallet ? PAYMENT_CASH : getExpensePaymentMethodValue('expense');
-    const payWallet = walletByPayment(paymentMethod);
-    let currency = $('#expense-currency').value;
-    const payer = $('#expense-payer').value === 'B' ? 'B' : 'A';
-    let splitMode = getExpenseSplitModeValue('expense');
-    if (topUpWallet) {
-      currency = topUpWallet.currency;
-    } else if (payWallet) {
-      currency = payWallet.currency;
-    }
-    if (topUpWallet) {
-      if (splitMode === 'SPLIT_5050') splitMode = selfSplitForPayer(payer);
-    }
-    const rawDescription = String(form.get('description') || '').trim();
-    const description = payWallet
-      ? encodeWalletPayDescription(payWallet, rawDescription)
-      : stripWalletMarkers(rawDescription);
-
-    const tx = {
-      date: form.get('date') || $('#expense-date')?.value || '',
-      category,
-      description,
-      currency,
-      amount: Number(form.get('amount')),
-      payer,
-      split_mode: splitMode,
-      payment_method: paymentMethod,
-      time: nowLocalTimeHM(),
-    };
-
-    if (!tx.date) {
-      endMutation();
-      showToast('請揀日期', 'error');
-      return;
-    }
-
-    if (tx.amount <= 0) {
-      endMutation();
-      showToast('請填寫有效金額', 'error');
-      return;
-    }
-
-    if (payWallet) {
-      const walletPayer = tx.payer === 'B' ? 'B' : 'A';
-      const wallet = calcWallet(payWallet, walletPayer);
-      if (tx.amount - wallet.balance > moneyEpsilon(payWallet.currency)) {
-        endMutation();
-        showToast(
-          `${personName(walletPayer)} 嘅 ${payWallet.label} 餘額不足（而家 ${formatMoney(wallet.balance, payWallet.currency)}）`,
-          'error'
-        );
-        return;
-      }
-    }
-
-    const extras = getPartialExtras('expense');
-    const partialHalf =
-      canUseExpensePartialExtras('expense') && extras.half > 0
-        ? extras.half
-        : 0;
-    const partialForOther =
-      canUseExpensePartialExtras('expense') && extras.forOther > 0
-        ? extras.forOther
-        : 0;
-    const partialAmount = partialHalf || partialForOther;
-    const selfPart = partialAmount > 0 ? tx.amount - partialAmount : tx.amount;
-    if (partialAmount > 0) {
-      if (selfPart <= moneyEpsilon(currency)) {
-        endMutation();
-        showToast(
-          partialForOther > 0 ? '部分金額要小過總金額' : '一人一半總額要小過總金額',
-          'error'
-        );
-        return;
-      }
-      if (partialAmount >= tx.amount - moneyEpsilon(currency)) {
-        endMutation();
-        showToast(
-          partialForOther > 0 ? '部分金額要小過總金額' : '一人一半總額要小過總金額',
-          'error'
-        );
-        return;
-      }
-    }
-
-    const otherPerson = expenseOtherPerson(payer);
-    const txsToCreate =
-      partialHalf > 0
-        ? [
-            { ...tx, amount: selfPart, split_mode: selfSplitForPayer(payer) },
-            // partialHalf = 未除二總額；紀錄正常顯示呢個金額
-            { ...tx, amount: partialHalf, split_mode: 'SPLIT_5050' },
-          ]
-        : partialForOther > 0
-          ? [
-              { ...tx, amount: selfPart, split_mode: selfSplitForPayer(payer) },
-              { ...tx, amount: partialForOther, split_mode: selfSplitForPayer(otherPerson) },
-            ]
-          : [tx];
-
-    try {
-      await withSubmitLoading(async () => {
-        let location = '';
-        try {
-          location = await captureCurrentLocation();
-        } catch (_) {}
-        txsToCreate.forEach((item) => enqueueCreate({ ...item, location }));
-      });
-
-      els.expenseForm.reset();
-      setFormDateValue('expense-date', todayISO());
-      setCategoryPickerOpen(getCategoryPickerWrap('expense-category'), false);
-      $('#expense-custom-category').value = '';
-      clearAllExpensePartialExtras('expense');
-      applySettingsToExpenseForm();
-      showToast(
-        `${uiIconHtml('success', 'btn')} 已新增${txsToCreate.length > 1 ? ` ${txsToCreate.length} 筆` : ''}`,
-        'success'
-      );
-      SyncManager.scheduleSync();
-      onRecordSyncComplete();
-    } finally {
-      endMutation();
-    }
+    openExpensePreview();
   });
+
+  $('#expense-preview-confirm-btn')?.addEventListener('click', confirmExpensePreview);
+  $('#expense-preview-cancel-btn')?.addEventListener('click', () => closeModal(els.expensePreviewModal));
+  $$('[data-close-expense-preview]').forEach((el) => {
+    el.addEventListener('click', () => closeModal(els.expensePreviewModal));
+  });
+  els.expensePreviewModal
+    ?.querySelectorAll('.expense-preview-fields input, .expense-preview-fields select')
+    .forEach((field) => {
+      field.addEventListener('input', refreshExpensePreview);
+      field.addEventListener('change', refreshExpensePreview);
+    });
 
   els.budgetForm.addEventListener('submit', async (e) => {
     e.preventDefault();

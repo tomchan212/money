@@ -7516,3 +7516,51 @@ button,
 /* 2026-12-20 icon-only header buttons */
 .sync-bar > button { width: 56px; height: 56px; min-height: 56px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 1.4rem; border-radius: 999px; }
 .sync-bar .ui-icon-sync { width: 34px; height: 34px; margin: 0; }
+
+/* 記錄俾錢 preview（紀錄詳情樣 + 可改欄位） */
+.expense-preview-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem 0.75rem;
+  margin-top: 1rem;
+}
+.expense-preview-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.expense-preview-fields .expense-preview-field-wide { grid-column: 1 / -1; }
+.expense-preview-fields input,
+.expense-preview-fields select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--border, #e5d5da);
+  border-radius: 0.75rem;
+  background: var(--input-bg, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+.expense-preview-error {
+  margin-top: 0.75rem;
+  color: #c0392b;
+  font-weight: 600;
+}
+.expense-preview-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.expense-preview-split-note {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+.expense-preview-fields label.hidden { display: none; }
+.expense-preview-fields { gap: 0.5rem 0.65rem; margin-top: 0.75rem; }
+.expense-preview-fields input, .expense-preview-fields select { min-height: 2.4rem; padding: 0.4rem 0.6rem; }
