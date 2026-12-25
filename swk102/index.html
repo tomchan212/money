@@ -1,15 +1,16 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SWK102 全能溫書</title><meta name="theme-color" content="#7c5cff">
+<title>SWK102 全能溫書</title><meta name="theme-color" content="#FFF6E9">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.svg">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="styles.css"></head><body>
-<header><h1>📚 SWK102 全能溫書</h1><p>29 Dec 19:00 · A320 · <span id="cd"></span></p>
-<p class="install">📱 離線安裝：Safari 分享 → 加入主畫面，之後冇網都用到</p>
-<input id="search" placeholder="🔍 搜尋概念 / 題目…">
-<nav id="tabs"></nav></header>
-<main id="app"></main>
-<footer>來源：溫書逐字稿 + L1–L9 真 notes。unverified 已標明。加油 CJ 💛</footer>
+<header><div class="hwrap">
+<div class="top"><div class="logo">📚</div><div><h1>SWK102 全能溫書</h1><p class="sub">29 Dec 19:00 · A320 💛</p></div>
+<div class="cd"><b id="cd">…</b><span>距離開考</span></div></div>
+<div class="searchrow"><input id="search" placeholder="🔍 搜尋概念 / 題目…"><div class="install">📱 Safari 分享 → 加入主畫面，離線用</div></div>
+<nav id="tabs"></nav></div></header>
+<main><div id="app"></div></main>
+<footer>來源：溫書逐字稿 + L1–L9 真 notes · unverified 已標明</footer>
 <script src="data.js"></script><script src="app.js"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script>
 </body></html>
