@@ -219,7 +219,7 @@ function initReels(){const box=$('#reels');if(!box)return;
  const io=new IntersectionObserver(es=>es.forEach(e=>e.target.classList.toggle('active',e.isIntersecting&&e.intersectionRatio>0.6)),{root:box,threshold:[0.6]});
  box.querySelectorAll('.reel').forEach(r=>io.observe(r))}
 /* ---------- DM + AI ---------- */
-const AI_ENDPOINT='https://insagenda-ai.waiwaichan212.workers.dev/swk102';
+const AI_ENDPOINT='https://swk102-ai.a90698723.workers.dev/swk102';
 function nowTime(){const d=new Date();return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
 function ensureDM(){if(!dmMsgs)dmMsgs=[{from:'qian',text:'CJ 💛 我係淺淺，問書直接打俾我就得。七大原則、GIM、MCQ、考試安排，咩都問得。',time:'15:59',read:true}]}
 function openDMList(){ensureDM();dmUnread=0;saveAll();renderNav();
