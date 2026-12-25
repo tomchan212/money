@@ -16,11 +16,11 @@
   <link rel="preload" href="boy.png" as="image">
   <link rel="preload" href="girl.png" as="image">
   <link rel="preload" href="fonts/CanvaHandwritingStyleTC.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261225preview">
-  <script src="offlineQueue.js?v=20261225preview" defer></script>
-  <script src="syncManager.js?v=20261225preview" defer></script>
-  <script src="embedded-icons.js?v=20261225preview" defer></script>
-  <script src="app.js?v=20261225preview" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261225preview2">
+  <script src="offlineQueue.js?v=20261225preview2" defer></script>
+  <script src="syncManager.js?v=20261225preview2" defer></script>
+  <script src="embedded-icons.js?v=20261225preview2" defer></script>
+  <script src="app.js?v=20261225preview2" defer></script>
 </head>
 <body>
   <header class="app-header">
@@ -1503,7 +1503,7 @@
       </div>
       <div id="expense-preview-body" class="detail-body"></div>
       <p id="expense-preview-error" class="expense-preview-error hidden" role="alert"></p>
-      <div class="expense-preview-fields" aria-label="喺預覽入面修改">
+      <div class="expense-preview-fields hidden" aria-hidden="true">
         <label>金額
           <input type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" id="preview-amount">
         </label>
@@ -1550,6 +1550,24 @@
       <div class="expense-preview-actions">
         <button type="button" class="btn btn-ghost btn-block" id="expense-preview-cancel-btn">取消</button>
         <button type="button" class="btn btn-primary btn-block" id="expense-preview-confirm-btn">確認記錄 <img class="ui-icon ui-icon-btn" src="icons/confirm.png" alt="" aria-hidden="true" loading="lazy" decoding="async"></button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Expense Preview Edit Card （撳邊行先彈卡改嗰格） -->
+  <div id="expense-preview-edit-modal" class="modal hidden" role="dialog" aria-labelledby="expense-preview-edit-title" aria-modal="true">
+    <div class="modal-backdrop" data-close-expense-preview-edit></div>
+    <div class="modal-content expense-preview-edit-content">
+      <div class="modal-header">
+        <h3 id="expense-preview-edit-title">修改</h3>
+        <button type="button" class="modal-close" data-close-expense-preview-edit aria-label="取消">&times;</button>
+      </div>
+      <div id="expense-preview-edit-body"></div>
+      <p id="expense-preview-edit-error" class="expense-preview-error hidden" role="alert"></p>
+      <div class="expense-preview-actions">
+        <button type="button" class="btn btn-ghost btn-block" id="expense-preview-edit-cancel-btn">取消</button>
+        <button type="button" class="btn btn-primary btn-block" id="expense-preview-edit-done-btn">完成</button>
       </div>
     </div>
   </div>

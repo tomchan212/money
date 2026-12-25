@@ -5030,10 +5030,48 @@ function collectExpenseDraft() {
   return { tx, txsToCreate };
 }
 
+const PREVIEW_CURRENCY_LABELS = { JPY: 'JPY 日圓', HKD: 'HKD 港幣', KRW: 'KRW 韓圜' };
+const PREVIEW_PAYMENT_LABELS = { '': '現金／其他', SUICA: 'Suica', WOWPASS: 'WOWPASS' };
+let expensePreviewEditField = null;
+let expensePreviewEditValue = null;
+
+function previewRow(field, label, valueHtml) {
+  return `<button type="button" class="preview-row" data-preview-field="${field}" aria-label="修改${label}">
+    <span class="preview-row-label">${label}</span>
+    <span class="preview-row-value">${valueHtml}</span>
+    <span class="preview-row-chevron" aria-hidden="true">›</span>
+  </button>`;
+}
+
 function renderExpensePreview(draft) {
   const body = $('#expense-preview-body');
   if (!body || !draft) return;
-  let html = buildTransactionDetailHtml(enrichTransaction({ ...draft.tx }));
+  const tx = enrichTransaction({ ...draft.tx });
+  const desc = stripWalletMarkers($('#expense-description')?.value || '');
+  const splitLabel = tx.split_mode === 'SPLIT_5050' ? '一人一半'
+    : `${personName(tx.split_mode === 'FOR_B' ? 'B' : 'A')}自己嘅`;
+  let html = `
+    <button type="button" class="preview-hero" data-preview-field="amount" aria-label="修改金額">
+      <span class="preview-hero-icon">${transactionIconHtml(tx, 'detail')}</span>
+      <span class="preview-hero-text">
+        <span class="preview-hero-title">${escapeHtml(getTransactionTitle(tx))}</span>
+        <span class="preview-hero-amount">${formatMoney(tx.amount, tx.currency)}</span>
+      </span>
+      <span class="preview-row-chevron" aria-hidden="true">›</span>
+    </button>
+    <div class="preview-rows">
+      ${previewRow('date', '日期', escapeHtml(tx.date))}
+      ${previewRow('category', '分類', escapeHtml(getCategoryLabel(tx.category)))}
+      ${previewRow('description', '項目描述', desc ? escapeHtml(desc) : '<span class="preview-row-empty">未填</span>')}
+      ${previewRow('currency', '幣別', escapeHtml(PREVIEW_CURRENCY_LABELS[tx.currency] || tx.currency))}
+      ${previewRow('payer', '邊個俾錢', `${personImg(tx.payer, 'inline')} ${escapeHtml(personName(tx.payer))}`)}
+      ${previewRow('split', '樣嘢點計', escapeHtml(splitLabel))}
+      ${previewRow('payment', '點樣俾', escapeHtml(PREVIEW_PAYMENT_LABELS[tx.payment_method || ''] || tx.payment_method))}
+      <div class="preview-row preview-row-static">
+        <span class="preview-row-label">分攤</span>
+        <span class="preview-row-value">${personImg('A', 'inline')} ${moneyFigHtml(tx.a_share, tx.currency)}　${personImg('B', 'inline')} ${moneyFigHtml(tx.b_share, tx.currency)}</span>
+      </div>
+    </div>`;
   if (draft.txsToCreate.length > 1) {
     const parts = draft.txsToCreate
       .map((item) => `${formatMoney(item.amount, item.currency)}（${SPLIT_LABELS[item.split_mode] || item.split_mode}）`)
@@ -5041,9 +5079,106 @@ function renderExpensePreview(draft) {
     html += `<p class="expense-preview-split-note">確認後會拆成 ${draft.txsToCreate.length} 筆：${escapeHtml(parts)}</p>`;
   }
   body.innerHTML = html;
-  bindDetailTriggers(body);
+  body.querySelectorAll('[data-preview-field]').forEach((el) => {
+    el.addEventListener('click', () => openExpensePreviewEdit(el.dataset.previewField));
+  });
   const err = $('#expense-preview-error');
   if (err) { err.textContent = ''; err.classList.add('hidden'); }
+}
+
+function previewEditOptions(field) {
+  if (field === 'category') {
+    return CATEGORY_PICKER_GROUPS.flatMap((g) => g.items.map((i) => ({ value: i.value, label: i.label })));
+  }
+  if (field === 'currency') return Object.entries(PREVIEW_CURRENCY_LABELS).map(([value, label]) => ({ value, label }));
+  if (field === 'payer') return [{ value: 'A', label: personName('A') }, { value: 'B', label: personName('B') }];
+  if (field === 'split') return [
+    { value: 'SPLIT_5050', label: '一人一半' },
+    { value: 'FOR_A', label: `${personName('A')}自己嘅` },
+    { value: 'FOR_B', label: `${personName('B')}自己嘅` },
+  ];
+  if (field === 'payment') return Object.entries(PREVIEW_PAYMENT_LABELS).map(([value, label]) => ({ value, label }));
+  return null;
+}
+
+const PREVIEW_FIELD_META = {
+  amount: { title: '金額', inputId: 'preview-amount' },
+  date: { title: '日期', inputId: 'preview-date' },
+  category: { title: '分類', inputId: 'preview-category' },
+  description: { title: '項目描述', inputId: 'preview-description' },
+  currency: { title: '幣別', inputId: 'preview-currency' },
+  payer: { title: '邊個俾錢', inputId: 'preview-payer' },
+  split: { title: '樣嘢點計', inputId: 'preview-split-mode' },
+  payment: { title: '點樣俾', inputId: 'preview-payment-method' },
+};
+
+function openExpensePreviewEdit(field) {
+  const meta = PREVIEW_FIELD_META[field];
+  if (!meta) return;
+  expensePreviewEditField = field;
+  expensePreviewEditValue = $('#' + meta.inputId)?.value ?? '';
+  $('#expense-preview-edit-title').textContent = `修改${meta.title}`;
+  const err = $('#expense-preview-edit-error');
+  if (err) { err.textContent = ''; err.classList.add('hidden'); }
+  const body = $('#expense-preview-edit-body');
+  const options = previewEditOptions(field);
+  if (options) {
+    body.innerHTML = `<div class="preview-edit-chips">${options.map((o) =>
+      `<button type="button" class="preview-edit-chip${o.value === expensePreviewEditValue ? ' is-selected' : ''}" data-edit-value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</button>`
+    ).join('')}</div>` + (field === 'category'
+      ? `<label id="preview-edit-custom-row" class="preview-edit-label${expensePreviewEditValue === CUSTOM_CATEGORY ? '' : ' hidden'}">自定分類名稱
+           <input type="text" id="preview-edit-custom" placeholder="例：溫泉、門票" value="${escapeHtml($('#preview-custom-category')?.value || '')}">
+         </label>` : '');
+    body.querySelectorAll('[data-edit-value]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        expensePreviewEditValue = chip.dataset.editValue;
+        body.querySelectorAll('.preview-edit-chip').forEach((c) => c.classList.toggle('is-selected', c === chip));
+        $('#preview-edit-custom-row')?.classList.toggle('hidden', expensePreviewEditValue !== CUSTOM_CATEGORY);
+      });
+    });
+  } else if (field === 'date') {
+    body.innerHTML = `<input type="date" id="preview-edit-input" class="preview-edit-input" value="${escapeHtml(expensePreviewEditValue)}">`;
+  } else if (field === 'amount') {
+    body.innerHTML = `<input type="text" inputmode="decimal" pattern="[0-9]*[.]?[0-9]*" autocomplete="off" id="preview-edit-input" class="preview-edit-input" value="${escapeHtml(expensePreviewEditValue)}">`;
+  } else {
+    body.innerHTML = `<input type="text" id="preview-edit-input" class="preview-edit-input" placeholder="例：叙叙苑燒肉、地鐵" value="${escapeHtml(expensePreviewEditValue)}">`;
+  }
+  openModal($('#expense-preview-edit-modal'));
+  const input = $('#preview-edit-input') || $('#preview-edit-custom');
+  if (input && !$('#preview-edit-custom-row')?.classList.contains('hidden')) {
+    setTimeout(() => { input.focus(); input.select?.(); }, 60);
+  }
+}
+
+function closeExpensePreviewEdit() {
+  expensePreviewEditField = null;
+  closeModal($('#expense-preview-edit-modal'));
+}
+
+function doneExpensePreviewEdit() {
+  const field = expensePreviewEditField;
+  const meta = PREVIEW_FIELD_META[field];
+  if (!meta) return closeExpensePreviewEdit();
+  const input = $('#preview-edit-input');
+  const value = input ? input.value : expensePreviewEditValue;
+  if (field === 'amount' && !(Number(value) > 0)) {
+    const err = $('#expense-preview-edit-error');
+    if (err) { err.textContent = '請填寫有效金額'; err.classList.remove('hidden'); }
+    return;
+  }
+  if (field === 'date' && !value) {
+    const err = $('#expense-preview-edit-error');
+    if (err) { err.textContent = '請揀日期'; err.classList.remove('hidden'); }
+    return;
+  }
+  const target = $('#' + meta.inputId);
+  if (target) target.value = value;
+  if (field === 'category') {
+    const custom = $('#preview-custom-category');
+    if (custom) custom.value = value === CUSTOM_CATEGORY ? ($('#preview-edit-custom')?.value || '') : '';
+  }
+  closeExpensePreviewEdit();
+  refreshExpensePreview();
 }
 
 function populateExpensePreviewFields(draft) {
@@ -9038,6 +9173,11 @@ function setupEventListeners() {
   $('#expense-preview-cancel-btn')?.addEventListener('click', () => closeModal(els.expensePreviewModal));
   $$('[data-close-expense-preview]').forEach((el) => {
     el.addEventListener('click', () => closeModal(els.expensePreviewModal));
+  });
+  $('#expense-preview-edit-done-btn')?.addEventListener('click', doneExpensePreviewEdit);
+  $('#expense-preview-edit-cancel-btn')?.addEventListener('click', closeExpensePreviewEdit);
+  $$('[data-close-expense-preview-edit]').forEach((el) => {
+    el.addEventListener('click', closeExpensePreviewEdit);
   });
   els.expensePreviewModal
     ?.querySelectorAll('.expense-preview-fields input, .expense-preview-fields select')
