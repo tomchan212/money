@@ -100,7 +100,7 @@ function render(){
   app.innerHTML=`<div class="gridwrap"><div class="prof"><div class="prow"><div class="bigava"><img src="${AVA}" alt="淺淺"></div>
   <div class="pstats"><div><b>${POSTS.length}</b><span>帖子</span></div><div><b>${saved.size}</b><span>已儲存</span></div><div><b>${liked.size}</b><span>已讚好</span></div><div><b>${(12408+(following?1:0)).toLocaleString()}</b><span>粉絲</span></div></div></div>
   <div class="bio"><b>淺淺 qianqian.study</b>${esc(bioText||defaultBio())}</div>
-  <div class="pbtns"><button class="primary ${following?'following':''}" data-follow="1">${following?'追蹤中 ✓':'追蹤'}</button><button data-editbio="1">編輯簡介</button><button data-theme="1">${themePref==='dark'?'淺色模式':'深色模式'}</button></div>
+  <div class="pbtns"><button class="primary ${following?'following':''}" data-follow="1">${following?'追蹤中 ✓':'追蹤'}</button><button data-editbio="1">編輯簡介</button><button data-theme="1">${(themePref==='dark'||(themePref==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'淺色模式':'深色模式'}</button></div>
   <div class="pbtns"><button data-goto="cards">學習卡</button><button data-goto="mcq">做 MCQ</button><button data-goto="reels">Reels 溫書</button></div></div>
   <div class="hl">${[['星級重點','星級'],['七大原則','七原則'],['GIM','GIM'],['考試地圖','地圖'],['逐日計劃','計劃'],['slide','Slide'],['card','學習卡'],['mcq','MCQ']].map((s,i)=>`<button class="story" data-story="${s[0]}"><div class="ring"><div class="tile" style="background:${grad(i+4)}">${s[1].slice(0,3)}</div></div><span>${s[1]}</span></button>`).join('')}</div>
   <div class="ptabs"><button class="${profTab==='grid'?'on':''}" data-ptab="grid">▦</button><button class="${profTab==='saved'?'on':''}" data-ptab="saved">🔖</button><button class="${profTab==='liked'?'on':''}" data-ptab="liked">♥</button></div>
@@ -116,12 +116,12 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('[data-goto],[data-filter],[data-like],[data-save],[data-share],[data-comment],[data-expand],[data-mcq],[data-known],[data-open],[data-back],[data-cardnav],[data-cardshuffle],[data-mcqnav],[data-mcqshuffle],[data-ptab],[data-bell],[data-msg],[data-dots],[data-story],[data-create],[data-follow],[data-editbio],[data-theme]');
  if(!t)return;const d=t.dataset;
  if(d.goto==='create'){openCreate()}
- else if(d.goto){view=d.goto;singleId=null;render()}
+ else if(d.goto){closeOverlay();view=d.goto;singleId=null;render()}
  else if(d.story!==undefined&&d.story){openStory(d.story)}
  else if(d.create){openCreate()}
  else if(d.follow){following=!following;saveAll();toast(following?'已追蹤 qianqian.study 💛':'已取消追蹤');renderKeep()}
  else if(d.editbio){openEditBio()}
- else if(d.theme){themePref=themePref==='dark'?'light':'dark';applyTheme();saveAll();renderKeep()}
+ else if(d.theme==='1'){const sysDark=matchMedia('(prefers-color-scheme: dark)').matches;themePref=(themePref==='dark'||(themePref==='auto'&&sysDark))?'light':'dark';applyTheme();saveAll();renderKeep()}
  else if(d.filter!==undefined&&d.filter){filter=d.filter;feedShown=15;singleId=null;if(view!=='home'&&view!=='explore')view='home';render()}
  else if(d.hl){filter=d.hl;view='home';feedShown=15;render()}
  else if(d.like){liked.has(d.like)?liked.delete(d.like):liked.add(d.like);saveAll();renderKeep()}
@@ -138,15 +138,15 @@ document.addEventListener('click',e=>{
  else if(d.mcqnav){mcqIdx+=+d.mcqnav;render()}
  else if(d.mcqshuffle){mcqIdx=Math.floor(Math.random()*74);render()}
  else if(d.ptab){profTab=d.ptab;renderKeep()}
- else if(d.bell){openNotifs()}
- else if(d.msg){openDMList()}
+ else if(d.bell){closeOverlay();openNotifs()}
+ else if(d.msg){closeOverlay();openDMList()}
  else if(d.dots){toast('qianqian.study · SWK102 溫書 post')}
 });
 $('#lightbox').addEventListener('click',()=>$('#lightbox').classList.add('hide'));
 
 /* ================= IG real features (local simulation + AI DM) ================= */
 function defaultBio(){return `SWK102 溫書陪跑 🐱\n29 Dec 19:00 A320 考試，仲有 ${daysLeft} 日\n真 slide · 學習卡 · MCQ · 星級重點，全部喺晒呢度\n識嘅撳識，唔識標起佢，淺淺陪你溫到入場 💛`}
-function applyTheme(){document.documentElement.dataset.theme=themePref}
+function applyTheme(){document.documentElement.dataset.apptheme=themePref}
 applyTheme();
 const CLASSMATES=[['ahming.sw','阿明'],['kiki.study','Kiki'],['tommy.hk','Tommy'],['suki.swk','Suki'],['kenji.hk','Kenji']];
 function seedComments(p){
