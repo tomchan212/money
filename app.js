@@ -9534,7 +9534,7 @@ function setupIconTapFeedback() {
 
 /* ===== Settings （設定） ===== */
 const SETTINGS_STORAGE_KEY = 'money-settings';
-const DEFAULT_SETTINGS = { payer: 'A', split: 'SPLIT_5050', currency: '', category: '餐飲-午餐', payment: '' };
+const DEFAULT_SETTINGS = { payer: 'A', split: 'SPLIT_5050', currency: '', category: '餐飲-午餐', payment: PAYMENT_WOWPASS, paymentChosen: false };
 let appSettings = { ...DEFAULT_SETTINGS };
 function loadSettings() {
   try {
@@ -9544,7 +9544,9 @@ function loadSettings() {
   if (!['A', 'B'].includes(appSettings.payer)) appSettings.payer = 'A';
   if (!['SPLIT_5050', 'FOR_A', 'FOR_B', 'HELP'].includes(appSettings.split)) appSettings.split = 'SPLIT_5050';
   if (!['', 'JPY', 'HKD', 'KRW'].includes(appSettings.currency)) appSettings.currency = '';
-  if (!['', PAYMENT_SUICA, PAYMENT_WOWPASS].includes(appSettings.payment)) appSettings.payment = '';
+  if (!['', PAYMENT_SUICA, PAYMENT_WOWPASS].includes(appSettings.payment)) appSettings.payment = PAYMENT_WOWPASS;
+  // 未喺設定揀過付款方式（舊版存低嘅現金都算未揀）→ default WOWPASS；揀過就跟佢揀嗰個
+  if (!appSettings.paymentChosen) appSettings.payment = PAYMENT_WOWPASS;
   return appSettings;
 }
 function saveSettings() {
@@ -9611,6 +9613,7 @@ function setupSettings() {
       const key = btn.closest('.settings-options')?.dataset.setting;
       if (!key) return;
       appSettings[key] = btn.dataset.value;
+      if (key === 'payment') appSettings.paymentChosen = true;
       saveSettings();
       syncSettingsUi();
       applySettingsToExpenseForm();
