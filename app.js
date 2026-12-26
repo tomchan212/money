@@ -365,8 +365,8 @@ const personSpendView = {
   currency: null,
   category: '',
   sort: 'date-desc',
-  /** When true: show cash + Suica top-ups; hide Suica payments. 預設：增值＝用咗 */
-  showSuicaTopUp: true,
+  /** When true: show cash + wallet top-ups; hide wallet payments. 預設：增值＝轉移（顯示真消費，增值另外標示） */
+  showSuicaTopUp: false,
   /** day | category | calc | chart */
   view: 'day',
   /** 摘要卡（breakdown／計法說明）展開 */
@@ -7347,7 +7347,7 @@ function renderPersonSpendCalcPanel(rows, person, currency) {
       ${line('一人一半（你份）', parts.half)}
       ${line('對方幫你俾', parts.helped)}
       ${line('餘額調整', parts.adjust, personSpendView.showSuicaTopUp ? '' : '而家當用咗')}
-      ${line(`${walletLabelForCurrency(personSpendView.currency)} 增值`, parts.topup, personSpendView.showSuicaTopUp ? '而家計入用咗' : '而家當轉移，唔計入')}
+      ${line(`${walletLabelForCurrency(personSpendView.currency)} 增值`, personSpendView.showSuicaTopUp ? parts.topup : getPersonWalletTopUpTotal(person, currency), personSpendView.showSuicaTopUp ? '而家計入用咗' : '而家當轉移，唔計入合共')}
       ${line('其他', parts.other)}
       <div class="person-spend-calc-row person-spend-calc-row-total">
         <span class="person-spend-calc-desc">合共用咗</span>
@@ -7359,6 +7359,17 @@ function renderPersonSpendCalcPanel(rows, person, currency) {
       ${dayLines || '<p class="person-spend-empty">未有按日資料</p>'}
     </section>
   `;
+}
+
+function getPersonWalletTopUpTotal(person, currency) {
+  let total = 0;
+  for (const tx of transactions) {
+    if (tx.currency !== currency) continue;
+    if (!isTxWithinTravelDates(tx)) continue;
+    if (!isWalletTopUp(tx)) continue;
+    total += getPersonShare(tx, person);
+  }
+  return total;
 }
 
 function renderPersonSpendList() {
@@ -7381,9 +7392,17 @@ function renderPersonSpendList() {
     totalEl.textContent = `合共用咗 ${formatMoney(total, currency)} · ${rows.length} 筆`;
   }
   if (breakdownEl) {
-    breakdownEl.innerHTML = rows.length
+    let html = rows.length
       ? formatPersonSpendBreakdownHtml(buildPersonSpendBreakdown(rows, person, currency), currency)
       : '';
+    // 增值＝轉移模式：增值唔計入合共，但要另外清楚標示，唔好消失
+    if (!personSpendView.showSuicaTopUp) {
+      const topUpTotal = getPersonWalletTopUpTotal(person, currency);
+      if (!isNegligibleMoney(topUpTotal, currency)) {
+        html += `<span class="person-spend-breakdown-chip"><span class="person-spend-breakdown-label">${escapeHtml(walletLabelForCurrency(currency))} 增值（轉移，唔計入用咗）</span> <strong>${escapeHtml(formatMoney(topUpTotal, currency))}</strong></span>`;
+      }
+    }
+    breakdownEl.innerHTML = html;
   }
   if (methodHintEl) {
     methodHintEl.textContent = '';
@@ -7415,8 +7434,8 @@ function openPersonSpendModal(person, currency) {
   personSpendView.category = '';
   personSpendView.sort = 'date-desc';
   personSpendView.view = 'day';
-  // 預設：增值＝用咗（JPY）；可切去「增值＝轉移」
-  personSpendView.showSuicaTopUp = currency === 'JPY' || currency === 'KRW';
+  // 預設：增值＝轉移，列真消費（啲錢用咗去邊）；撳 chip 可切「增值＝用咗」
+  personSpendView.showSuicaTopUp = false;
   personSpendView.summaryExpanded = true;
 
   const catEl = $('#person-spend-category');
@@ -7435,7 +7454,7 @@ function closePersonSpendModal() {
   closeModal(els.personSpendModal);
   personSpendView.person = null;
   personSpendView.currency = null;
-  personSpendView.showSuicaTopUp = true;
+  personSpendView.showSuicaTopUp = false;
   personSpendView.view = 'day';
 }
 
