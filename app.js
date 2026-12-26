@@ -4398,8 +4398,8 @@ function calcPersonConsumptionTotal(person, currency, { countTopUpAsSpent = true
 }
 
 function formatPersonSpentMainText(person, currency) {
-  // 同「合共用咗」預設（JPY 增值＝用咗）對齊
-  const countTopUpAsSpent = currency === 'JPY' || currency === 'KRW';
+  // 同「啲錢用咗去邊」預設對齊：增值＝轉移，用咗＝真消費份額，增值唔計入
+  const countTopUpAsSpent = false;
   return formatMoney(
     calcPersonConsumptionTotal(person, currency, { countTopUpAsSpent }),
     currency
@@ -5636,7 +5636,7 @@ function renderSummary() {
     const lower = cur.toLowerCase();
     ['A', 'B'].forEach((person) => {
       const p = person.toLowerCase();
-      // 用咗／剩餘同「啲錢用咗去邊 → 合共用咗」預設計法一致（JPY／KRW：增值＝用咗）
+      // 用咗跟消費額（增值＝轉移）；剩餘係現金預算（增值已離開現金，計入現金使用），兩者計法唔同
       const used = calcPersonConsumptionTotal(person, cur, {
         countTopUpAsSpent: cur === 'JPY' || cur === 'KRW',
       });
