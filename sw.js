@@ -3,7 +3,7 @@
    - 導航 network-first：有網拎最新版，冇網用快取 shell
    - Apps Script API（script.google.com）永遠唔快取，資料照舊即時同步
    - 改版時 bump CACHE_VERSION，舊快取自動清走 */
-const CACHE_VERSION = 'money-pwa-v20261228adjust';
+const CACHE_VERSION = 'money-pwa-v20261228comma';
 const SHELL_CACHE = CACHE_VERSION + '-shell';
 const RUNTIME_CACHE = CACHE_VERSION + '-runtime';
 
@@ -14,11 +14,11 @@ const SHELL_URLS = [
   'icon.png',
   'boy.png',
   'girl.png',
-  'styles.css?v=20261228adjust',
-  'offlineQueue.js?v=20261228adjust',
-  'syncManager.js?v=20261228adjust',
-  'embedded-icons.js?v=20261228adjust',
-  'app.js?v=20261228adjust'
+  'styles.css?v=20261228comma',
+  'offlineQueue.js?v=20261228comma',
+  'syncManager.js?v=20261228comma',
+  'embedded-icons.js?v=20261228comma',
+  'app.js?v=20261228comma'
 ];
 
 self.addEventListener('install', (event) => {

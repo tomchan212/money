@@ -811,6 +811,39 @@ function formatNumber(n, currency = 'JPY') {
   return rounded.toLocaleString('zh-Hant');
 }
 
+function parseMoneyValue(v) { return Number(String(v ?? '').replace(/,/g, '')); }
+function chineseMoneyText(amount, currency) {
+  const unit = currency === 'KRW' ? '韓圜' : currency === 'JPY' ? '日圓' : '港幣';
+  const num = Math.abs(Number(amount) || 0);
+  const digits = '零一二三四五六七八九';
+  const small = ['', '十', '百', '千'];
+  const big = ['', '萬', '億'];
+  function section(n) {
+    let out = '', zero = false;
+    for (let i = 3; i >= 0; i--) {
+      const d = Math.floor(n / 10 ** i) % 10;
+      if (!d) { if (out) zero = true; continue; }
+      if (zero) { out += '零'; zero = false; }
+      out += digits[d] + small[i];
+    }
+    return out;
+  }
+  let int = Math.floor(num), text = '';
+  if (!int) text = '零';
+  else {
+    let groups = [];
+    while (int > 0) { groups.push(int % 10000); int = Math.floor(int / 10000); }
+    for (let i = groups.length - 1; i >= 0; i--) {
+      if (!groups[i]) continue;
+      if (text && groups[i] < 1000) text += '零';
+      text += section(groups[i]) + big[i];
+    }
+    text = text.replace(/^一十/, '十');
+  }
+  const frac = Math.round((num - Math.floor(num)) * 100);
+  if (frac) text += '點' + String(frac).padStart(2, '0').replace(/0$/, '').split('').map((d) => digits[+d]).join('');
+  return text + unit;
+}
 function formatMoney(amount, currency) {
   return `${getCurrencySymbol(currency)}${formatNumber(amount, currency)}`;
 }
@@ -2025,8 +2058,8 @@ function updateExpensePartialSplitUi(prefix = 'expense') {
 function updatePartialSplitRemainHint() {
   const hint = $('#partial-split-remain-hint');
   const prefix = partialSplitModalPrefix;
-  const total = Number($(`#${prefix}-amount`)?.value);
-  const partial = Number($('#partial-split-amount')?.value);
+  const total = parseMoneyValue($(`#${prefix}-amount`)?.value);
+  const partial = parseMoneyValue($('#partial-split-amount')?.value);
   const currency = $(`#${prefix}-currency`)?.value || 'JPY';
   if (!hint) return;
 
@@ -2063,7 +2096,7 @@ function openPartialSplitModal(kind = '5050', prefix = 'expense') {
     return;
   }
 
-  const total = Number($(`#${prefix}-amount`)?.value);
+  const total = parseMoneyValue($(`#${prefix}-amount`)?.value);
   const currency = $(`#${prefix}-currency`)?.value || 'JPY';
   if (!Number.isFinite(total) || total <= 0) {
     showToast('請先填寫金額', 'error');
@@ -2090,7 +2123,7 @@ function openPartialSplitModal(kind = '5050', prefix = 'expense') {
       context.innerHTML = `總金額 ${escapeHtml(formatMoney(total, currency))}，入屬於 ${personImg(other, 'inline')} 嘅部分`;
     }
     if (amountInput) {
-      amountInput.value = extras.forOther > 0 ? String(extras.forOther) : '';
+      amountInput.value = extras.forOther > 0 ? sanitizeMoneyInputValue(String(extras.forOther)) : '';
     }
   } else {
     if (title) {
@@ -2100,7 +2133,7 @@ function openPartialSplitModal(kind = '5050', prefix = 'expense') {
       context.textContent = `總金額 ${formatMoney(total, currency)}，入一人一半嗰部分嘅總額（未除二）`;
     }
     if (amountInput) {
-      amountInput.value = extras.half > 0 ? String(extras.half) : '';
+      amountInput.value = extras.half > 0 ? sanitizeMoneyInputValue(String(extras.half)) : '';
     }
   }
 
@@ -4975,7 +5008,7 @@ function collectExpenseDraft() {
     category,
     description,
     currency,
-    amount: Number(form.get('amount')),
+    amount: parseMoneyValue(form.get('amount')),
     payer,
     split_mode: splitMode,
     payment_method: paymentMethod,
@@ -5057,6 +5090,7 @@ function renderExpensePreview(draft) {
       <span class="preview-hero-text">
         <span class="preview-hero-title">${escapeHtml(getTransactionTitle(tx))}</span>
         <span class="preview-hero-amount">${formatMoney(tx.amount, tx.currency)}</span>
+        <span class="preview-hero-cn">${escapeHtml(chineseMoneyText(tx.amount, tx.currency))}</span>
       </span>
       <span class="preview-row-chevron" aria-hidden="true">›</span>
     </button>
@@ -5162,7 +5196,7 @@ function doneExpensePreviewEdit() {
   if (!meta) return closeExpensePreviewEdit();
   const input = $('#preview-edit-input');
   const value = input ? input.value : expensePreviewEditValue;
-  if (field === 'amount' && !(Number(value) > 0)) {
+  if (field === 'amount' && !(parseMoneyValue(value) > 0)) {
     const err = $('#expense-preview-edit-error');
     if (err) { err.textContent = '請填寫有效金額'; err.classList.remove('hidden'); }
     return;
@@ -5872,7 +5906,7 @@ function updateWalletAdjustDiffHint(walletDef) {
   const hint = $(`#${slug}-adjust-diff-hint`);
   const person = $(`#${slug}-adjust-person`)?.value === 'B' ? 'B' : 'A';
   const current = calcWallet(walletDef, person).balance;
-  const next = Number($(`#${slug}-adjust-amount`)?.value);
+  const next = parseMoneyValue($(`#${slug}-adjust-amount`)?.value);
   if (!hint) return;
   if (!Number.isFinite(next)) {
     hint.textContent = `而家餘額 ${formatMoney(current, walletDef.currency)}`;
@@ -5897,7 +5931,7 @@ function openWalletAdjustModal(person, walletDef, neededAmount) {
   const owner = person === 'B' ? 'B' : 'A';
   const wallet = calcWallet(walletDef, owner);
   $(`#${slug}-adjust-person`).value = owner;
-  $(`#${slug}-adjust-amount`).value = String(Math.round(wallet.balance));
+  $(`#${slug}-adjust-amount`).value = sanitizeMoneyInputValue(String(Math.round(wallet.balance)));
   const context = $(`#${slug}-adjust-context`);
   if (context) {
     context.innerHTML = neededAmount
@@ -7581,10 +7615,10 @@ function getCurrencySymbol(currency) {
 function sanitizeMoneyInputValue(value) {
   let v = String(value || '').replace(/[^\d.]/g, '');
   const dot = v.indexOf('.');
-  if (dot === -1) return v;
-  const head = v.slice(0, dot + 1);
-  const tail = v.slice(dot + 1).replace(/\./g, '').slice(0, 2);
-  return head + tail;
+  let head = dot === -1 ? v : v.slice(0, dot);
+  const tail = dot === -1 ? '' : '.' + v.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+  head = head.replace(/^0+(?=\d)/, '');
+  return head.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + tail;
 }
 
 function bindMoneyInput(input) {
@@ -7660,7 +7694,7 @@ function updateExpenseSplitHint(prefix = 'expense') {
   }
 
   if (extras.half > 0 && isExpenseSelfSplitMode(prefix)) {
-    const total = Number($(`#${prefix}-amount`)?.value) || 0;
+    const total = parseMoneyValue($(`#${prefix}-amount`)?.value) || 0;
     const currency = $(`#${prefix}-currency`)?.value || 'JPY';
     const remain = total - extras.half;
     if (total > 0 && remain > moneyEpsilon(currency)) {
@@ -7671,7 +7705,7 @@ function updateExpenseSplitHint(prefix = 'expense') {
   }
 
   if (extras.forOther > 0 && isExpenseSelfSplitMode(prefix)) {
-    const total = Number($(`#${prefix}-amount`)?.value) || 0;
+    const total = parseMoneyValue($(`#${prefix}-amount`)?.value) || 0;
     const currency = $(`#${prefix}-currency`)?.value || 'JPY';
     const remain = total - extras.forOther;
     const other = formOtherPerson(prefix);
@@ -8365,7 +8399,7 @@ function updateRepayModalView() {
   submitBtn.disabled = isMutating;
   contextEl.innerHTML = `目前 ${personImg(debt.payer, 'inline')} 欠 ${personImg(debt.payee, 'inline')} ${escapeHtml(formatMoney(debt.amount, currency))}`;
   if (!amountEl.dataset.touched) {
-    amountEl.value = formatMoneyInputPreset(debt.amount, currency);
+    amountEl.value = sanitizeMoneyInputValue(formatMoneyInputPreset(debt.amount, currency));
   }
   updateMoneyPrefix($('#repay-amount-prefix'), currency);
 }
@@ -8438,7 +8472,7 @@ function openEditModal(key) {
     tx.category
   );
   $('#edit-description').value = getDisplayDescription(tx);
-  $('#edit-amount').value = tx.amount;
+  $('#edit-amount').value = sanitizeMoneyInputValue(String(tx.amount));
   const essentialsRow = $('#edit-essentials-row');
   if (isCashTransferTransaction(tx)) {
     essentialsRow?.classList.add('hidden');
@@ -8877,8 +8911,8 @@ function setupEventListeners() {
   $('#partial-split-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const prefix = $('#partial-split-prefix')?.value === 'edit' ? 'edit' : 'expense';
-    const total = Number($(`#${prefix}-amount`)?.value);
-    const partial = Number($('#partial-split-amount')?.value);
+    const total = parseMoneyValue($(`#${prefix}-amount`)?.value);
+    const partial = parseMoneyValue($('#partial-split-amount')?.value);
     const currency = $(`#${prefix}-currency`)?.value || 'JPY';
     const kind = $('#partial-split-kind')?.value === 'for_other' ? 'for_other' : '5050';
     const extras = getPartialExtras(prefix);
@@ -8937,7 +8971,7 @@ function setupEventListeners() {
 
       const person = $(`#${slug}-adjust-person`)?.value === 'B' ? 'B' : 'A';
       const current = calcWallet(walletDef, person).balance;
-      const next = Number($(`#${slug}-adjust-amount`)?.value);
+      const next = parseMoneyValue($(`#${slug}-adjust-amount`)?.value);
       const category = SUICA_ADJUST_CATEGORY;
       const modal = slug === 'wowpass' ? els.wowpassAdjustModal : els.suicaAdjustModal;
 
@@ -9086,7 +9120,7 @@ function setupEventListeners() {
       return;
     }
 
-    const inputAmount = roundMoney($('#repay-amount').value, currency);
+    const inputAmount = roundMoney(parseMoneyValue($('#repay-amount').value), currency);
     if (inputAmount <= 0) {
       endMutation();
       showToast('請填寫有效金額', 'error');
@@ -9144,7 +9178,7 @@ function setupEventListeners() {
     if (!beginMutation()) return;
 
     const currency = $('#loan-currency').value;
-    const amount = Number($('#loan-amount').value);
+    const amount = parseMoneyValue($('#loan-amount').value);
     if (amount <= 0) {
       endMutation();
       showToast('請填寫有效金額', 'error');
@@ -9214,18 +9248,18 @@ function setupEventListeners() {
 
     const newBudgets = {
       A: {
-        JPY: Number($('#budget-a-jpy').value),
-        HKD: Number($('#budget-a-hkd').value),
-        KRW: Number($('#budget-a-krw')?.value || 0),
-        Suica: Number($('#budget-a-suica')?.value || 0),
-        WOWPASS: Number($('#budget-a-wowpass')?.value || 0),
+        JPY: parseMoneyValue($('#budget-a-jpy').value),
+        HKD: parseMoneyValue($('#budget-a-hkd').value),
+        KRW: parseMoneyValue($('#budget-a-krw')?.value || 0),
+        Suica: parseMoneyValue($('#budget-a-suica')?.value || 0),
+        WOWPASS: parseMoneyValue($('#budget-a-wowpass')?.value || 0),
       },
       B: {
-        JPY: Number($('#budget-b-jpy').value),
-        HKD: Number($('#budget-b-hkd').value),
-        KRW: Number($('#budget-b-krw')?.value || 0),
-        Suica: Number($('#budget-b-suica')?.value || 0),
-        WOWPASS: Number($('#budget-b-wowpass')?.value || 0),
+        JPY: parseMoneyValue($('#budget-b-jpy').value),
+        HKD: parseMoneyValue($('#budget-b-hkd').value),
+        KRW: parseMoneyValue($('#budget-b-krw')?.value || 0),
+        Suica: parseMoneyValue($('#budget-b-suica')?.value || 0),
+        WOWPASS: parseMoneyValue($('#budget-b-wowpass')?.value || 0),
       },
     };
 
@@ -9263,7 +9297,7 @@ function setupEventListeners() {
     const existing = transactions[idx];
     const transactionId = $('#edit-transaction-id').value || existing.transaction_id || '';
 
-    const amount = Number($('#edit-amount').value);
+    const amount = parseMoneyValue($('#edit-amount').value);
     if (amount <= 0) {
       endMutation();
       showToast('請填寫有效金額', 'error');
