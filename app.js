@@ -4989,8 +4989,9 @@ function collectExpenseDraft() {
     const walletPayer = tx.payer === 'B' ? 'B' : 'A';
     const wallet = calcWallet(payWallet, walletPayer);
     if (tx.amount - wallet.balance > moneyEpsilon(payWallet.currency)) {
+      openWalletAdjustModal(walletPayer, payWallet, tx.amount);
       return fail(
-        `${personName(walletPayer)} 嘅 ${payWallet.label} 餘額不足（而家 ${formatMoney(wallet.balance, payWallet.currency)}）`
+        `${personName(walletPayer)} 嘅 ${payWallet.label} 餘額不足（而家 ${formatMoney(wallet.balance, payWallet.currency)}），改返真餘額先`
       );
     }
   }
@@ -5891,7 +5892,7 @@ function updateWalletAdjustDiffHint(walletDef) {
 function updateSuicaAdjustDiffHint() { updateWalletAdjustDiffHint(WALLETS.Suica); }
 function updateWowpassAdjustDiffHint() { updateWalletAdjustDiffHint(WALLETS.WOWPASS); }
 
-function openWalletAdjustModal(person, walletDef) {
+function openWalletAdjustModal(person, walletDef, neededAmount) {
   const slug = walletDef.view;
   const owner = person === 'B' ? 'B' : 'A';
   const wallet = calcWallet(walletDef, owner);
@@ -5899,7 +5900,9 @@ function openWalletAdjustModal(person, walletDef) {
   $(`#${slug}-adjust-amount`).value = String(Math.round(wallet.balance));
   const context = $(`#${slug}-adjust-context`);
   if (context) {
-    context.innerHTML = `${personImg(owner, 'inline')} 而家餘額 ${escapeHtml(formatMoney(wallet.balance, walletDef.currency))}`;
+    context.innerHTML = neededAmount
+      ? `${personImg(owner, 'inline')} 餘額不足：呢筆要 ${escapeHtml(formatMoney(neededAmount, walletDef.currency))}，Money 而家計到 ${escapeHtml(formatMoney(wallet.balance, walletDef.currency))}。填返俾呢筆之前真卡嘅餘額，改完再撳多次記錄就得。`
+      : `${personImg(owner, 'inline')} 而家餘額 ${escapeHtml(formatMoney(wallet.balance, walletDef.currency))}`;
   }
   updateWalletAdjustDiffHint(walletDef);
   openModal(slug === 'wowpass' ? els.wowpassAdjustModal : els.suicaAdjustModal);
@@ -9336,6 +9339,7 @@ function setupEventListeners() {
       const available = wallet.balance + previousWalletAmount;
       if (amount - available > moneyEpsilon(editPayWallet.currency)) {
         endMutation();
+        openWalletAdjustModal(payer, editPayWallet, amount);
         showToast(
           `${personName(payer)} 嘅 ${editPayWallet.label} 餘額不足（而家 ${formatMoney(available, editPayWallet.currency)}）`,
           'error'
