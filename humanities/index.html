@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>人文科 vs 電腦科｜突擊質疑資料庫</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#7c2d12">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang HK",sans-serif;background:#fff7ed;color:#292524;font-size:16px;line-height:1.6}
+header{position:sticky;top:0;background:#7c2d12;color:#fff;padding:14px 16px calc(10px);z-index:5}
+header h1{font-size:19px;margin:0}header p{margin:2px 0 0;font-size:13px;opacity:.85}
+main{max-width:760px;margin:0 auto;padding:12px 14px 90px}
+#q{width:100%;padding:13px 15px;font-size:17px;border:2px solid #fdba74;border-radius:14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}
+.chip{flex:0 0 auto;padding:8px 14px;border-radius:99px;border:1.5px solid #fdba74;background:#fff;font-weight:700;min-height:44px}
+.chip.on{background:#7c2d12;color:#fff}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:14px 16px;margin:10px 0}
+.card h3{margin:0 0 6px;font-size:17px}.cat{font-size:12px;color:#9a3412;font-weight:800}
+details{margin-top:8px}summary{font-weight:800;color:#9a3412;padding:8px 0;cursor:pointer}
+.f{margin:8px 0}.f b{color:#7c2d12}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:#fff;border:1px solid #fed7aa;border-radius:20px;padding:6px;box-shadow:0 10px 30px rgba(124,45,18,.25)}
+nav button{flex:1;padding:10px 2px;border-radius:14px;border:0;background:none;font-weight:800;font-size:14px;min-height:48px}
+nav button.on{background:#ffedd5;color:#7c2d12}
+pre{white-space:pre-wrap;word-break:break-all;font:inherit;font-size:14px}
+a{color:#9a3412}
+</style></head><body>
+<header><h1>香港小學人文科 vs 電腦科</h1><p>突擊質疑資料庫 · 先30秒短答，追問先展開2分鐘</p></header>
+<main>
+<input id="q" type="search" placeholder="搜尋問題／關鍵字（例：呈分、AI、課時）">
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+</main>
+<nav>
+<button data-tab="top" class="on">Top20速查</button>
+<button data-tab="all">全部40題</button>
+<button data-tab="src">來源</button>
+</nav>
+<script src="data.js"></script>
+<script>
+const D=window.DATA;let tab='top',cat='全部';
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function chips(){document.getElementById('chips').innerHTML=['全部',...D.cats].map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;tab='all';sync();render()});}
+function sync(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));chips()}
+function render(){
+ const kw=document.getElementById('q').value.trim().toLowerCase(),el=document.getElementById('list');
+ if(tab==='src'){el.innerHTML=`<div class="card"><pre>${esc(D.sources).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</pre></div>`;return}
+ if(tab==='top'&&!kw){el.innerHTML=D.top.map(x=>`<div class="card"><div class="cat">TOP ${x.n}</div><h3>${esc(x.q)}</h3><p>${esc(x.a)}</p></div>`).join('');return}
+ let qs=D.qs.filter(x=>(cat==='全部'||x.cat===cat)&&(!kw||JSON.stringify(x).toLowerCase().includes(kw)));
+ el.innerHTML=qs.length?qs.map(x=>`<div class="card"><div class="cat">${esc(x.cat)}</div><h3>${esc(x.title)}</h3>
+ <p class="f"><b>30秒：</b>${esc(x.f['30秒短答'])}</p>
+ <details><summary>2分鐘詳答＋證據／反例</summary>
+ ${Object.entries(x.f).filter(([k])=>k!=='30秒短答').map(([k,v])=>`<p class="f"><b>${esc(k)}：</b>${esc(v)}</p>`).join('')}
+ </details></div>`).join(''):'<div class="card">搵唔到，試吓其他關鍵字。</div>';
+}
+document.getElementById('q').addEventListener('input',()=>{if(tab==='top'&&document.getElementById('q').value)tab='all';sync();render()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;sync();render();scrollTo(0,0)});
+sync();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
