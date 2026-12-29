@@ -74,7 +74,7 @@ function postHTML(p){
  <div class="time">${p.time} · 仲有 ${daysLeft} 日考試</div></article>`}
 function storiesHTML(){
  const items=[['全部','淺淺',AVA],['slide','真Slide',null],['card','學習卡',null],['mcq','MCQ',null],['星級重點','星級',null],['七大原則','七原則',null],['GIM','GIM',null],['L1','L1',null],['L2','L2',null],['L3','L3',null],['L4','L4',null],['L5','L5',null],['L6','L6',null],['L7a','L7a',null],['L7b','L7b',null],['L8','L8',null],['L9','L9',null],['TUT','Tutorial',null]];
- return `<div class="stories">${items.map((s,i)=>`<button class="story ${filter===s[0]?'on':''} ${seenStories.has(s[0])?'seen':''}" data-story="${s[0]}"><div class="ring">${s[2]?`<img src="${s[2]}" alt="">`:`<div class="tile" style="background:${grad(i+2)}">${esc(s[1].slice(0,4))}</div>`}</div><span>${s[1]}</span></button>`).join('')}</div>
+ return `<button class="c350entry" data-goto="cards350"><b>🃏 350張學習卡</b><span>236學習 + 114MC · 離線溫 · 撳入去</span></button><div class="stories">${items.map((s,i)=>`<button class="story ${filter===s[0]?'on':''} ${seenStories.has(s[0])?'seen':''}" data-story="${s[0]}"><div class="ring">${s[2]?`<img src="${s[2]}" alt="">`:`<div class="tile" style="background:${grad(i+2)}">${esc(s[1].slice(0,4))}</div>`}</div><span>${s[1]}</span></button>`).join('')}</div>
  <div class="chips">${CATS.map(c=>`<button class="chip ${filter===c?'on':''}" data-filter="${c}">${CATLABEL[c]||c}</button>`).join('')}</div>`}
 function tileHTML(p){
  const kind=p.type==='slide'?'▦':p.type==='card'?'🃏':p.type==='mcq'?'✏️':'▣';
@@ -94,6 +94,7 @@ function render(){
  else if(view==='mcq'){const ms=POSTS.filter(p=>p.type==='mcq');const p=ms[mcqIdx%ms.length];
   const done=Object.keys(mcqAns).length,ok=ms.filter(x=>mcqAns[x.mcq.id]===x.mcq.answer).length;
   app.innerHTML=`<div class="feedwrap"><div class="scorebar">MCQ ${mcqIdx%ms.length+1} / ${ms.length} · 已答 ${done} 題 · 啱 ${ok} 題</div><div class="bigcard">${postHTML(p)}</div><div class="knownrow" style="padding:0 14px"><button data-mcqnav="-1">← 上一題</button><button data-mcqshuffle="1">洗牌</button><button data-mcqnav="1">下一題 →</button></div></div>`}
+ else if(view==='cards350'){renderCards350()}
  else if(view==='reels'){app.innerHTML=reelsHTML();initReels()}
  else if(view==='profile'){
   const list=profTab==='saved'?POSTS.filter(p=>saved.has(p.id)):profTab==='liked'?POSTS.filter(p=>liked.has(p.id)):POSTS;
@@ -101,7 +102,7 @@ function render(){
   <div class="pstats"><div><b>${POSTS.length}</b><span>帖子</span></div><div><b>${saved.size}</b><span>已儲存</span></div><div><b>${liked.size}</b><span>已讚好</span></div><div><b>${(12408+(following?1:0)).toLocaleString()}</b><span>粉絲</span></div></div></div>
   <div class="bio"><b>淺淺 qianqian.study</b>${esc(bioText||defaultBio())}</div>
   <div class="pbtns"><button class="primary ${following?'following':''}" data-follow="1">${following?'追蹤中 ✓':'追蹤'}</button><button data-editbio="1">編輯簡介</button><button data-theme="1">${(themePref==='dark'||(themePref==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'淺色模式':'深色模式'}</button></div>
-  <div class="pbtns"><button data-goto="cards">學習卡</button><button data-goto="mcq">做 MCQ</button><button data-goto="reels">Reels 溫書</button></div></div>
+  <div class="pbtns"><button data-goto="cards350">🃏 350學習卡</button><button data-goto="cards">學習卡</button><button data-goto="mcq">做 MCQ</button><button data-goto="reels">Reels 溫書</button></div></div>
   <div class="hl">${[['星級重點','星級'],['七大原則','七原則'],['GIM','GIM'],['考試地圖','地圖'],['逐日計劃','計劃'],['slide','Slide'],['card','學習卡'],['mcq','MCQ']].map((s,i)=>`<button class="story" data-story="${s[0]}"><div class="ring"><div class="tile" style="background:${grad(i+4)}">${s[1].slice(0,3)}</div></div><span>${s[1]}</span></button>`).join('')}</div>
   <div class="ptabs"><button class="${profTab==='grid'?'on':''}" data-ptab="grid">▦</button><button class="${profTab==='saved'?'on':''}" data-ptab="saved">🔖</button><button class="${profTab==='liked'?'on':''}" data-ptab="liked">♥</button></div>
   <div class="grid">${list.slice(0,300).map(tileHTML).join('')||'<div class="loadmore">仲未有，喺 feed 撳儲存/讚好就會出現喺度</div>'}</div></div>`}
@@ -111,7 +112,7 @@ const NAV=[['home','主頁',I.home],['explore','搜尋',I.search],['create','發
 function renderNav(){
  $('#topbar').innerHTML=`<div class="logo">淺淺<small>SWK102 · ${daysLeft}日</small></div><div class="topicons"><button class="iconbtn" data-create="1" aria-label="新增">${I.plus}</button><button class="iconbtn" data-bell="1" aria-label="通知">${I.bell}${unreadNotifs()?`<span class="badge">${unreadNotifs()}</span>`:''}</button><button class="iconbtn" data-msg="1" aria-label="訊息">${I.msg}${dmUnread?`<span class="badge">${dmUnread}</span>`:''}</button></div>`;
  $('#bottomnav').innerHTML=NAV.map(n=>`<button data-goto="${n[0]}" class="${view===n[0]?'on':''}">${n[2]||`<img class="nava" src="${AVA}" alt="">`}<span>${n[1]}</span></button>`).join('');
- $('#sidebar').innerHTML=`<div class="logo">淺淺</div>`+NAV.map(n=>`<button data-goto="${n[0]}" class="${view===n[0]?'on':''}">${n[2]||`<img class="nava" src="${AVA}" alt="">`}${n[1]}</button>`).join('')+`<button data-goto="cards">${I.grid}學習卡</button><button data-goto="mcq">${I.shop}MCQ</button><button data-bell="1">${I.bell}通知${unreadNotifs()?` (${unreadNotifs()})`:''}</button><button data-msg="1">${I.msg}訊息${dmUnread?` (${dmUnread})`:''}</button><div style="margin-top:auto;padding:12px;color:var(--mut);font-size:13px;line-height:1.6">qianqian.study<br>${POSTS.length} 條 post · 離線可用<br>29 Dec 19:00 A320</div>`}
+ $('#sidebar').innerHTML=`<div class="logo">淺淺</div>`+NAV.map(n=>`<button data-goto="${n[0]}" class="${view===n[0]?'on':''}">${n[2]||`<img class="nava" src="${AVA}" alt="">`}${n[1]}</button>`).join('')+`<button data-goto="cards350">${I.grid}350學習卡</button><button data-goto="cards">${I.grid}學習卡</button><button data-goto="mcq">${I.shop}MCQ</button><button data-bell="1">${I.bell}通知${unreadNotifs()?` (${unreadNotifs()})`:''}</button><button data-msg="1">${I.msg}訊息${dmUnread?` (${dmUnread})`:''}</button><div style="margin-top:auto;padding:12px;color:var(--mut);font-size:13px;line-height:1.6">qianqian.study<br>${POSTS.length} 條 post · 離線可用<br>29 Dec 19:00 A320</div>`}
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-goto],[data-filter],[data-like],[data-save],[data-share],[data-comment],[data-expand],[data-mcq],[data-known],[data-open],[data-back],[data-cardnav],[data-cardshuffle],[data-mcqnav],[data-mcqshuffle],[data-ptab],[data-bell],[data-msg],[data-dots],[data-story],[data-create],[data-follow],[data-editbio],[data-theme]');
  if(!t)return;const d=t.dataset;
