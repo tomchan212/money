@@ -1,58 +1,68 @@
 <!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>人文科 vs 電腦科｜突擊質疑資料庫</title>
+<title>人文科 vs 電腦科｜香港小學客觀分析</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
-<meta name="theme-color" content="#7c2d12">
+<meta name="theme-color" content="#7c2d12"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang HK",sans-serif;background:#fff7ed;color:#292524;font-size:16px;line-height:1.6}
-header{position:sticky;top:0;background:#7c2d12;color:#fff;padding:14px 16px calc(10px);z-index:5}
-header h1{font-size:19px;margin:0}header p{margin:2px 0 0;font-size:13px;opacity:.85}
-main{max-width:760px;margin:0 auto;padding:12px 14px 90px}
-#q{width:100%;padding:13px 15px;font-size:17px;border:2px solid #fdba74;border-radius:14px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px;scrollbar-width:none}
-.chip{flex:0 0 auto;padding:8px 14px;border-radius:99px;border:1.5px solid #fdba74;background:#fff;font-weight:700;min-height:44px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:-apple-system,"PingFang HK","Noto Sans TC",sans-serif;background:#fff7ed;color:#292524;font-size:16px;line-height:1.65}
+header{position:sticky;top:0;background:#7c2d12;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;z-index:10;box-shadow:0 4px 18px rgba(124,45,18,.25)}
+header h1{font-size:20px;margin:0;line-height:1.3}header p{margin:3px 0 0;font-size:13px;opacity:.9}
+main{max-width:780px;margin:0 auto;padding:12px 14px 104px}
+.tools{display:flex;gap:8px}.tools input{flex:1;min-width:0;padding:13px 15px;font-size:17px;border:2px solid #fdba74;border-radius:14px;background:#fff;color:#292524}
+#install{display:none;border:0;border-radius:14px;background:#7c2d12;color:#fff;font-weight:800;padding:0 14px;min-height:52px}
+.meta{font-size:13px;color:#9a3412;margin:10px 2px;font-weight:700}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:8px 14px;border-radius:99px;border:1.5px solid #fdba74;background:#fff;font-weight:700;min-height:44px;color:#292524}
 .chip.on{background:#7c2d12;color:#fff}
-.card{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:14px 16px;margin:10px 0}
-.card h3{margin:0 0 6px;font-size:17px}.cat{font-size:12px;color:#9a3412;font-weight:800}
-details{margin-top:8px}summary{font-weight:800;color:#9a3412;padding:8px 0;cursor:pointer}
-.f{margin:8px 0}.f b{color:#7c2d12}
-nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:#fff;border:1px solid #fed7aa;border-radius:20px;padding:6px;box-shadow:0 10px 30px rgba(124,45,18,.25)}
-nav button{flex:1;padding:10px 2px;border-radius:14px;border:0;background:none;font-weight:800;font-size:14px;min-height:48px}
-nav button.on{background:#ffedd5;color:#7c2d12}
-pre{white-space:pre-wrap;word-break:break-all;font:inherit;font-size:14px}
-a{color:#9a3412}
+.card{background:#fff;border:1px solid #fed7aa;border-radius:16px;padding:15px 16px;margin:10px 0;overflow-wrap:anywhere}
+.card h2{font-size:19px;margin:0 0 8px;color:#7c2d12}.card h3{margin:0 0 6px;font-size:17px;line-height:1.45}.card p{margin:7px 0}
+.cat{font-size:12px;color:#9a3412;font-weight:800}details{margin-top:8px}summary{font-weight:800;color:#9a3412;padding:10px 0;cursor:pointer;min-height:44px}
+.f b{color:#7c2d12}.score{display:grid;grid-template-columns:1fr 1fr;gap:10px}.score div{background:#ffedd5;border-radius:14px;padding:12px;text-align:center}.score strong{display:block;font-size:26px;color:#7c2d12}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;background:rgba(255,255,255,.97);border:1px solid #fed7aa;border-radius:20px;padding:6px;box-shadow:0 10px 30px rgba(124,45,18,.25);z-index:10}
+nav button{flex:1;padding:9px 1px;border-radius:14px;border:0;background:none;font-weight:800;font-size:13px;min-height:50px;color:#57534e}
+nav button.on{background:#ffedd5;color:#7c2d12}pre{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:14px}a{color:#9a3412}
+.more{width:100%;padding:14px;border:0;border-radius:14px;background:#7c2d12;color:#fff;font-weight:800;font-size:16px;min-height:52px}
+@media(prefers-color-scheme:dark){body{background:#1c1917;color:#f5f5f4}.card{background:#292524;border-color:#57534e}.card h2,.f b{color:#fdba74}.chip{background:#292524;color:#f5f5f4}.tools input{background:#292524;color:#fff}nav{background:rgba(41,37,36,.97)}nav button{color:#d6d3d1}nav button.on{background:#431407;color:#fdba74}.score div{background:#431407}.score strong{color:#fdba74}}
 </style></head><body>
-<header><h1>香港小學人文科 vs 電腦科</h1><p>突擊質疑資料庫 · 先30秒短答，追問先展開2分鐘</p></header>
+<header><h1>香港小學人文科 vs 電腦科</h1><p>客觀分析 · 突擊質疑 · 先30秒短答，追問先展開2分鐘</p></header>
 <main>
-<input id="q" type="search" placeholder="搜尋問題／關鍵字（例：呈分、AI、課時）">
-<div class="chips" id="chips"></div>
-<div id="list"></div>
+<div class="tools"><input id="q" type="search" placeholder="搜尋：呈分、AI、課時、Q1528"><button id="install">安裝</button></div>
+<div class="meta" id="meta"></div><div class="chips" id="chips"></div><div id="list"></div>
 </main>
 <nav>
-<button data-tab="top" class="on">Top20速查</button>
-<button data-tab="all">全部40題</button>
-<button data-tab="src">來源</button>
+<button data-tab="summary" class="on">結論</button><button data-tab="top">Top20</button><button data-tab="all">全部問答</button><button data-tab="timeline">時間線</button><button data-tab="analysis">分析</button><button data-tab="src">來源</button>
 </nav>
 <script src="data.js"></script>
 <script>
-const D=window.DATA;let tab='top',cat='全部';
-const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function chips(){document.getElementById('chips').innerHTML=['全部',...D.cats].map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
-document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;tab='all';sync();render()});}
-function sync(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));chips()}
+const D=window.DATA;let tab='summary',cat='全部',limit=80,deferred=null;
+const $=id=>document.getElementById(id),esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const linkify=s=>esc(s).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
+function chips(){const show=(tab==='all');$('chips').style.display=show?'flex':'none';if(!show)return;
+ $('chips').innerHTML=['全部',...D.cats].map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cat=b.dataset.cat;limit=80;sync();render()});}
+function sync(){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));chips();
+ $('meta').textContent=`${D.meta.updated} · 問答 ${D.meta.qa} 題（至 Q${D.meta.maxq}）· 可離線使用`;}
+function docCard(title,text){return `<div class="card"><h2>${esc(title)}</h2><pre>${linkify(text)}</pre></div>`}
 function render(){
- const kw=document.getElementById('q').value.trim().toLowerCase(),el=document.getElementById('list');
- if(tab==='src'){el.innerHTML=`<div class="card"><pre>${esc(D.sources).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}</pre></div>`;return}
+ const kw=$('q').value.trim().toLowerCase(),el=$('list');
+ if(tab==='summary'&&!kw){el.innerHTML=`<div class="card"><h2>等權試算</h2><div class="score"><div>人文科<strong>7.75</strong></div><div>科技／IIT<strong>6.75</strong></div></div><p>唔係官方比分。未來需求權重高過43.75%，科技反勝。</p></div>`+D.summary.map(x=>`<div class="card"><h2>${esc(x.h)}</h2><p>${esc(x.p)}</p></div>`).join('');return}
  if(tab==='top'&&!kw){el.innerHTML=D.top.map(x=>`<div class="card"><div class="cat">TOP ${x.n}</div><h3>${esc(x.q)}</h3><p>${esc(x.a)}</p></div>`).join('');return}
+ if(tab==='timeline'&&!kw){el.innerHTML=docCard('歷史時間線',D.timeline);return}
+ if(tab==='analysis'&&!kw){el.innerHTML=docCard('完整分析草稿',D.analysis);return}
+ if(tab==='src'&&!kw){el.innerHTML=docCard('來源清單',D.sources);return}
  let qs=D.qs.filter(x=>(cat==='全部'||x.cat===cat)&&(!kw||JSON.stringify(x).toLowerCase().includes(kw)));
- el.innerHTML=qs.length?qs.map(x=>`<div class="card"><div class="cat">${esc(x.cat)}</div><h3>${esc(x.title)}</h3>
- <p class="f"><b>30秒：</b>${esc(x.f['30秒短答'])}</p>
+ const shown=qs.slice(0,limit);
+ el.innerHTML=(qs.length?`<div class="meta">搵到 ${qs.length} 題，顯示 ${shown.length} 題</div>`:'')+(shown.length?shown.map(x=>`<div class="card"><div class="cat">${esc(x.cat)}</div><h3>${esc(x.title)}</h3>
+ <p class="f"><b>30秒：</b>${esc(x.f['30秒短答']||'')}</p>
  <details><summary>2分鐘詳答＋證據／反例</summary>
- ${Object.entries(x.f).filter(([k])=>k!=='30秒短答').map(([k,v])=>`<p class="f"><b>${esc(k)}：</b>${esc(v)}</p>`).join('')}
- </details></div>`).join(''):'<div class="card">搵唔到，試吓其他關鍵字。</div>';
+ ${Object.entries(x.f).filter(([k])=>k!=='30秒短答').map(([k,v])=>`<p class="f"><b>${esc(k)}：</b>${linkify(v)}</p>`).join('')}
+ </details></div>`).join(''):'<div class="card">搵唔到，試吓其他關鍵字。</div>')+(qs.length>limit?`<button class="more" id="more">顯示更多（剩 ${qs.length-limit} 題）</button>`:'');
+ const more=$('more');if(more)more.onclick=()=>{limit+=80;render()};
 }
-document.getElementById('q').addEventListener('input',()=>{if(tab==='top'&&document.getElementById('q').value)tab='all';sync();render()});
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;sync();render();scrollTo(0,0)});
+$('q').addEventListener('input',()=>{limit=80;if($('q').value)tab='all';sync();render()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;limit=80;sync();render();scrollTo(0,0)});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').style.display='block'});
+$('install').onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$('install').style.display='none'};
 sync();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
